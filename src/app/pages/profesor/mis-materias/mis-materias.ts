@@ -9,6 +9,7 @@ import {
 } from '@angular/router';
 
 import { EntregaService } from '../../services/entrega.service';
+import { ClaseProfesor, ProfesorApiService, TareaApi, EntregaApi } from '../../services/profesor-api.service';
 
 
 interface Materia {
@@ -64,6 +65,9 @@ export class MisMaterias {
 
   gradoSeleccionado = '';
   gradoNumero = 0;
+  clasesProfesor: ClaseProfesor[] = [];
+  tareasProfesor: TareaApi[] = [];
+  entregasProfesor: EntregaApi[] = [];
 
 
 
@@ -159,32 +163,26 @@ export class MisMaterias {
       return [];
     }
 
-    const asignaciones = this.entregaService.asignacionesDocentes;
-
-    const materiasAsignadas = asignaciones
-      .filter(asignacion =>
-        String(asignacion.documentoProfesor).trim() ===
-          this.documentoProfesor.trim() &&
-        this.normalizarTexto(asignacion.grado) ===
-          this.normalizarTexto(this.gradoSeleccionado)
-      )
-      .map(asignacion => asignacion.asignatura.trim());
-
-    // Eliminar materias repetidas
-    const materiasUnicas = [...new Set(materiasAsignadas)];
+    const clases = this.clasesProfesor.filter(clase =>
+      this.normalizarTexto(clase.grado) === this.normalizarTexto(this.gradoSeleccionado));
+    const materiasUnicas = [...new Set(clases.map(clase => clase.asignatura.trim()))];
 
 
     return materiasUnicas.map(nombre => {
 
       const configuracion = this.configuracionMaterias[nombre];
+      const clasesMateria = clases.filter(clase => clase.asignatura === nombre);
+      const tareas = this.tareasProfesor.filter(tarea => tarea.asignatura === nombre &&
+        this.normalizarTexto(tarea.grado) === this.normalizarTexto(this.gradoSeleccionado));
+      const promedios = clasesMateria.map(clase => clase.promedio).filter((value): value is number => value !== null);
 
       return {
         nombre,
         descripcion: 'Gestiona notas, actividades y asistencia.',
         icono: configuracion?.icono || '📚',
-        estudiantes: 28,
-        tareasPublicadas: configuracion?.tareasPublicadas || 0,
-        promedio: configuracion?.promedio || 0
+        estudiantes: Math.max(0, ...clasesMateria.map(clase => clase.estudiantes)),
+        tareasPublicadas: tareas.length,
+        promedio: promedios.length ? Number((promedios.reduce((a, b) => a + b, 0) / promedios.length).toFixed(1)) : 0
       };
 
     });
@@ -208,15 +206,15 @@ export class MisMaterias {
   }
 
   get totalEstudiantes(): number {
-    return this.estudiantes.length;
+    const grupos = new Map(this.clasesProfesor
+      .filter(clase => this.normalizarTexto(clase.grado) === this.normalizarTexto(this.gradoSeleccionado))
+      .map(clase => [clase.nombreGrupo, clase.estudiantes] as const));
+    return [...grupos.values()].reduce((total, cantidad) => total + cantidad, 0);
   }
 
   get totalTareas(): number {
 
-    return this.materias.reduce(
-      (total, materia) => total + materia.tareasPublicadas,
-      0
-    );
+    return this.tareasProfesor.filter(tarea => this.normalizarTexto(tarea.grado) === this.normalizarTexto(this.gradoSeleccionado)).length;
 
   }
 
@@ -236,88 +234,23 @@ export class MisMaterias {
   }
 
 
-  entregasPorRevisar = 7;
+  get entregasPorRevisar(): number {
+    return this.entregasProfesor.filter(entrega => entrega.estado !== 'Revisada').length;
+  }
 
 
-  anuncios: Anuncio[] = [
-    {
-      id: 1,
-      titulo: 'Taller de operaciones',
-      mensaje: 'Recuerden desarrollar los ejercicios de la actividad asignada.',
-      asignatura: 'Matemáticas',
-      fecha: 'Hoy'
-    },
-    {
-      id: 2,
-      titulo: 'Actividad de lectura',
-      mensaje: 'Realizar la lectura y responder las preguntas del documento.',
-      asignatura: 'Español',
-      fecha: 'Ayer'
-    },
-    {
-      id: 3,
-      titulo: 'Trabajo sobre ecosistemas',
-      mensaje: 'Consultar los diferentes tipos de ecosistemas.',
-      asignatura: 'Biología',
-      fecha: 'Hace 2 días'
-    },
-    {
-      id: 4,
-      titulo: 'Ejercicios estadísticos',
-      mensaje: 'Resolver los ejercicios sobre medidas de tendencia central.',
-      asignatura: 'Estadística',
-      fecha: 'Hace 3 días'
-    },
-    
-  ];
+  anuncios: Anuncio[] = [];
 
 
-  calificacionesRecientes: Calificacion[] = [
-    {
-      id: 1,
-      estudiante: 'Nicolás Rodríguez',
-      asignatura: 'Matemáticas',
-      nota: 4.5
-    },
-    {
-      id: 2,
-      estudiante: 'Laura Martínez',
-      asignatura: 'Español',
-      nota: 4.8
-    },
-    {
-      id: 3,
-      estudiante: 'Daniel Gómez',
-      asignatura: 'Biología',
-      nota: 3.9
-    },
-    {
-      id: 4,
-      estudiante: 'María López',
-      asignatura: 'Estadística',
-      nota: 4.2
-    }
-  ];
+  calificacionesRecientes: Calificacion[] = [];
 
-
-  estudiantes: Estudiante[] = [
-    { id: 1, nombre: 'Nicolás Rodríguez', grado: 'Noveno' },
-    { id: 2, nombre: 'Laura Martínez', grado: 'Noveno' },
-    { id: 3, nombre: 'Daniel Gómez', grado: 'Noveno' },
-    { id: 4, nombre: 'Alex Jimenez', grado: 'Noveno' },
-    { id: 5, nombre: 'María Sanchez', grado: 'Noveno' },
-    { id: 6, nombre: 'María Narvaez', grado: 'Noveno' },
-    { id: 7, nombre: 'Luis Narvaez', grado: 'Noveno' },
-    { id: 8, nombre: 'Jesus Ruiz', grado: 'Noveno' },
-    { id: 9, nombre: 'Sofia Sanchez', grado: 'Noveno' },
-    { id: 10, nombre: 'Santiago Pérez', grado: 'Noveno' }
-  ];
-
+  estudiantes: Estudiante[] = [];
 
   constructor(
     private router: Router,
     private route: ActivatedRoute,
-    private entregaService: EntregaService
+    private entregaService: EntregaService,
+    private profesorApi: ProfesorApiService
   ) {
 
     const usuarioGuardado = localStorage.getItem('usuarioActual');
@@ -375,6 +308,8 @@ export class MisMaterias {
         this.gradoSeleccionado =
           this.obtenerNombreGrado(numeroGrado);
 
+        this.cargarDatosProfesor();
+
 
         console.log('========== MIS MATERIAS ==========');
         console.log('Profesor:', this.nombreProfesor);
@@ -394,6 +329,42 @@ export class MisMaterias {
 
     });
 
+  }
+
+  private cargarDatosProfesor(): void {
+    this.profesorApi.clases(this.gradoSeleccionado).subscribe({
+      next: clases => {
+        this.clasesProfesor = clases;
+      },
+      error: error => console.error('No se pudieron cargar las materias:', error)
+    });
+    this.profesorApi.estudiantes(this.gradoSeleccionado).subscribe({
+      next: estudiantes => this.estudiantes = estudiantes.map(estudiante => ({
+        id: estudiante.id, nombre: estudiante.nombre, grado: estudiante.grado
+      })),
+      error: error => console.error('No se pudieron cargar los estudiantes:', error)
+    });
+    this.profesorApi.tareas().subscribe({
+      next: tareas => this.tareasProfesor = tareas,
+      error: error => console.error('No se pudieron cargar las tareas:', error)
+    });
+    this.profesorApi.entregas().subscribe({
+      next: entregas => {
+        this.entregasProfesor = entregas.filter(item => this.normalizarTexto(item.grado) === this.normalizarTexto(this.gradoSeleccionado));
+        this.calificacionesRecientes = this.entregasProfesor.filter(item => item.calificacion !== null)
+          .slice(0, 6).map(item => ({ id: item.id, estudiante: item.nombreEstudiante, asignatura: item.asignatura, nota: item.calificacion || 0 }));
+      },
+      error: error => console.error('No se pudieron cargar las entregas:', error)
+    });
+    this.profesorApi.anuncios().subscribe({
+      next: anuncios => this.anuncios = [...new Map(anuncios
+        .filter(item => this.normalizarTexto(item.grado) === this.normalizarTexto(this.gradoSeleccionado))
+        .map(item => [item.id, ({
+        id: item.id, titulo: item.titulo, mensaje: item.mensaje,
+        asignatura: item.asignatura, fecha: new Date(item.fecha).toLocaleDateString('es-CO')
+      })] as const)).values()],
+      error: error => console.error('No se pudieron cargar los anuncios:', error)
+    });
   }
 
 

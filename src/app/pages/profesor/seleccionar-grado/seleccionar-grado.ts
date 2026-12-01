@@ -1,6 +1,7 @@
 
 import { Component, inject, OnInit } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { ProfesorApiService } from '../../services/profesor-api.service';
 
 interface Grado {
   nombre: string;
@@ -24,12 +25,35 @@ interface UsuarioActual {
 export class SeleccionarGrado implements OnInit {
 
   private router = inject(Router);
+  private profesorApi = inject(ProfesorApiService);
 
   nombreProfesor = '';
   profesorDocumento = '';
 
   ngOnInit(): void {
     this.cargarProfesor();
+    this.profesorApi.clases().subscribe({
+      next: clases => {
+        const nombres = [...new Set(clases.map(clase => clase.grado))];
+        this.grados = nombres.map(nombre => ({
+          nombre,
+          numero: Number(nombre.match(/\d+/)?.[0] || this.numeroGrado(nombre)),
+          descripcion: `Seleccionar grado ${nombre.toLowerCase()}`
+        })).filter(grado => grado.numero > 0).sort((a, b) => a.numero - b.numero);
+      },
+      error: error => {
+        console.error('No se pudieron cargar los grados asignados:', error);
+        this.grados = [];
+      }
+    });
+  }
+
+  private numeroGrado(nombre: string): number {
+    const numeros: Record<string, number> = {
+      sexto: 6, séptimo: 7, septimo: 7, octavo: 8, noveno: 9,
+      décimo: 10, decimo: 10, undécimo: 11, undecimo: 11
+    };
+    return numeros[nombre.trim().toLocaleLowerCase('es')] || 0;
   }
 
 
@@ -63,38 +87,7 @@ export class SeleccionarGrado implements OnInit {
   }
 
 
-  grados: Grado[] = [
-    {
-      nombre: 'Sexto',
-      numero: 6,
-      descripcion: 'Seleccionar grado sexto'
-    },
-    {
-      nombre: 'Séptimo',
-      numero: 7,
-      descripcion: 'Seleccionar grado séptimo'
-    },
-    {
-      nombre: 'Octavo',
-      numero: 8,
-      descripcion: 'Seleccionar grado octavo'
-    },
-    {
-      nombre: 'Noveno',
-      numero: 9,
-      descripcion: 'Seleccionar grado noveno'
-    },
-    {
-      nombre: 'Décimo',
-      numero: 10,
-      descripcion: 'Seleccionar grado décimo'
-    },
-    {
-      nombre: 'Undécimo',
-      numero: 11,
-      descripcion: 'Seleccionar grado undécimo'
-    }
-  ];
+  grados: Grado[] = [];
 
 
   seleccionarGrado(grado: Grado): void {

@@ -187,6 +187,9 @@ CREATE TABLE submissions (
   task_id BIGINT UNSIGNED NOT NULL,
   student_id BIGINT UNSIGNED NOT NULL,
   answer_text TEXT NULL,
+  teacher_feedback TEXT NULL,
+  reviewed_by BIGINT UNSIGNED NULL,
+  reviewed_at DATETIME(3) NULL,
   status ENUM('submitted', 'reviewed', 'withdrawn') NOT NULL DEFAULT 'submitted',
   submitted_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
@@ -198,6 +201,8 @@ CREATE TABLE submissions (
   CONSTRAINT fk_submission_task FOREIGN KEY (task_id) REFERENCES tasks (id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT fk_submission_student FOREIGN KEY (student_id) REFERENCES student_profiles (user_id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_submission_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (id)
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 

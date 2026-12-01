@@ -19,6 +19,7 @@ El script crea `colegio_jose_maria_obando` si todavía no existe. No crea cuenta
 - `class_teachers` asigna profesores a clases; `enrollments` asigna estudiantes a grupos.
 - `tasks` pertenece a una clase y a su profesor creador. `task_attachments` guarda los metadatos de archivos.
 - `submissions` limita a una entrega vigente por estudiante y tarea. `submission_versions` y `submission_attachments` conservan reemplazos.
+- `submissions.teacher_feedback`, `reviewed_by` y `reviewed_at` guardan la retroalimentación docente independiente de una nota y el estado de revisión.
 - `grades` guarda una nota por tarea y estudiante; `grade_change_history` permite auditar correcciones.
 - `announcements` puede dirigirse a todo el colegio o a grupos seleccionados. `calendar_events` guarda las fechas de eventos y cambios de horario.
 - `notifications` almacena novedades por usuario. `audit_logs` ofrece un registro adicional de cambios relevantes.
@@ -32,4 +33,4 @@ El script crea `colegio_jose_maria_obando` si todavía no existe. No crea cuenta
 - Para anunciar a grupos seleccionados, crea filas en `announcement_classes`; para alcance escolar, usa `audience = 'school'`. La lógica de publicación debe comprobar que el profesor esté autorizado para esa audiencia.
 - La creación de usuarios, la asignación de grupos y la recuperación de contraseñas siguen pendientes de definición institucional.
 
-Este repositorio actualmente contiene el frontend Angular; el backend Spring Boot y su integración con MySQL son una fase separada.
+Para una base existente creada antes de añadir el flujo de revisión del profesor, ejecutar una sola vez `db/migrations/V002__teacher_submission_review.sql`. Las bases nuevas pueden crearse directamente desde `schema.sql`.

@@ -1,5 +1,5 @@
 
-import { Component, HostListener } from '@angular/core';
+import { Component } from '@angular/core';
 
 import {
   ActivatedRoute,
@@ -15,6 +15,7 @@ import {
   PeriodoAcademico,
   PERIODOS_ACADEMICOS
 } from '../../services/entrega.service';
+import { AnuncioApi, ClaseProfesor, ProfesorApiService } from '../../services/profesor-api.service';
 
 
 interface Tarea {
@@ -51,12 +52,11 @@ interface Anuncio {
 
 export class Dashboard {
 
-  private readonly ANUNCIOS_STORAGE_KEY = 'anunciosColegio';
-
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    public entregaService: EntregaService
+    public entregaService: EntregaService,
+    private profesorApi: ProfesorApiService
   ) {
 
 
@@ -104,25 +104,19 @@ export class Dashboard {
 
 
 
-    this.entregaService.entregas$.subscribe(entregas => {
-
-      this.entregasCambio = entregas;
-
-      console.log('Entregas actualizadas:', entregas);
-
+    this.entregaService.entregas$.subscribe(entregas => this.entregasCambio = entregas);
+    this.entregaService.tareas$.subscribe(tareas => this.tareasCambio = tareas);
+    this.profesorApi.clases().subscribe({
+      next: clases => {
+        this.clasesProfesor = clases;
+        this.profesorApi.dashboard().subscribe({
+          next: resumen => this.totalEstudiantes = resumen.estudiantes,
+          error: error => this.mostrarErrorApi(error)
+        });
+        this.cargarDatosProfesor();
+      },
+      error: error => this.mostrarErrorApi(error)
     });
-
-
-
-    this.entregaService.tareas$.subscribe(tareas => {
-
-      this.tareasCambio = tareas;
-
-    });
-
-
-
-    this.cargarAnuncios();
 
   }
 
@@ -131,6 +125,59 @@ export class Dashboard {
   nombreProfesor = 'Profesor';
 
   profesorDocumento = '';
+
+  clasesProfesor: ClaseProfesor[] = [];
+
+  private cargarDatosProfesor(): void {
+    this.profesorApi.tareas().subscribe({
+      next: tareas => {
+        this.profesorApi.entregas().subscribe({
+          next: entregas => {
+            this.profesorApi.anuncios().subscribe({
+              next: anuncios => {
+                const tareasLocales = tareas.map(tarea => ({
+                  id: String(tarea.id), claseId: tarea.claseId, titulo: tarea.titulo,
+                  contenido: tarea.contenido, asignatura: tarea.asignatura, grado: tarea.grado,
+                  fechaEntrega: tarea.fechaEntrega, profesorDocumento: this.profesorDocumento,
+                  nombreProfesor: this.nombreProfesor, nombreArchivo: tarea.nombreArchivo,
+                  fechaPublicacion: tarea.fechaPublicacion, periodo: tarea.periodo as PeriodoAcademico
+                }));
+                const entregasLocales = entregas.map(entrega => ({
+                  id: String(entrega.id), tareaId: String(entrega.tareaId), titulo: entrega.titulo,
+                  asignatura: entrega.asignatura, fechaTarea: '', nombreEstudiante: entrega.nombreEstudiante,
+                  documentoEstudiante: entrega.documentoEstudiante, grado: entrega.grado,
+                  profesorDocumento: this.profesorDocumento, nombreArchivo: entrega.nombreArchivo,
+                  fechaEntrega: entrega.fechaEntrega,
+                  estado: entrega.estado === 'Revisada' ? 'Revisada' as const : 'Pendiente de revisión' as const,
+                  calificacion: entrega.calificacion, retroalimentacion: entrega.retroalimentacion || '',
+                  periodo: entrega.periodo as PeriodoAcademico, numeroNota: entrega.numeroNota
+                }));
+                this.entregaService.reemplazarDatosProfesor(tareasLocales, entregasLocales,
+                  anuncios.map(anuncio => ({ id: String(anuncio.id), titulo: anuncio.titulo,
+                    mensaje: anuncio.mensaje, grado: anuncio.grado,
+                    profesorDocumento: this.profesorDocumento, nombreProfesor: this.nombreProfesor,
+                    fecha: anuncio.fecha })));
+                this.anuncios = [...new Map(anuncios.map(anuncio => [anuncio.id, this.mapearAnuncio(anuncio)] as const)).values()];
+              },
+              error: error => this.mostrarErrorApi(error)
+            });
+          },
+          error: error => this.mostrarErrorApi(error)
+        });
+      },
+      error: error => this.mostrarErrorApi(error)
+    });
+  }
+
+  private mapearAnuncio(anuncio: AnuncioApi): Anuncio {
+    return { id: anuncio.id, titulo: anuncio.titulo, mensaje: anuncio.mensaje, grado: anuncio.grado,
+      profesorDocumento: this.profesorDocumento, nombreProfesor: this.nombreProfesor, fecha: anuncio.fecha };
+  }
+
+  private mostrarErrorApi(error: unknown): void {
+    console.error('Error al consultar la API del profesor:', error);
+    alert('No se pudo conectar con el servidor. Verifica que Spring Boot esté iniciado e inténtalo de nuevo.');
+  }
 
 
 
@@ -146,19 +193,7 @@ export class Dashboard {
 
 
   get materias(): string[] {
-
-    return this.entregaService.asignacionesDocentes
-
-      .filter(asignacion =>
-        String(asignacion.documentoProfesor).trim() ===
-        String(this.profesorDocumento).trim()
-      )
-
-      .map(asignacion => asignacion.asignatura)
-
-      .filter((materia, index, array) =>
-        array.indexOf(materia) === index
-      );
+    return [...new Set(this.clasesProfesor.map(clase => clase.asignatura))];
 
   }
 
@@ -194,7 +229,7 @@ export class Dashboard {
 
 
 
-  totalEstudiantes = 28;
+  totalEstudiantes = 0;
 
   tareasCambio: TareaPublicada[] = [];
 
@@ -235,6 +270,8 @@ export class Dashboard {
 
         const entregasTarea =
           this.obtenerEntregasDeTarea(tarea);
+        const totalDelGrupo = this.clasesProfesor.find(clase => clase.id === tarea.claseId)?.estudiantes
+          ?? this.totalEstudiantes;
 
         return {
 
@@ -251,7 +288,7 @@ export class Dashboard {
           entregas: entregasTarea.length,
 
           pendientes: Math.max(
-            this.totalEstudiantes - entregasTarea.length,
+            totalDelGrupo - entregasTarea.length,
             0
           )
 
@@ -370,29 +407,14 @@ export class Dashboard {
 
 
   abrirArchivo(entrega: Entrega): void {
-
-    const archivo =
-      this.entregaService.obtenerArchivo(entrega.id);
-
-    if (!archivo) {
-
-      alert(
-        'No se encontró el archivo PDF. Es posible que debas volver a cargar la entrega.'
-      );
-
-      return;
-
-    }
-
-    const url = URL.createObjectURL(archivo);
-
-    window.open(url, '_blank');
-
-    setTimeout(() => {
-
-      URL.revokeObjectURL(url);
-
-    }, 60000);
+    this.profesorApi.archivoEntrega(entrega.id).subscribe({
+      next: archivo => {
+        const url = URL.createObjectURL(archivo);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      },
+      error: error => alert(error?.error?.message || 'No se pudo abrir el archivo de la entrega.')
+    });
 
   }
 
@@ -425,34 +447,25 @@ export class Dashboard {
 
     }
 
-    try {
-
-      this.entregaService.guardarCalificacion(
-        entrega.id,
-        calificacion,
-        comentario || ''
-      );
-
-      alert('Calificación guardada correctamente.');
-
-    } catch (error) {
-
-      alert(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo guardar la calificación.'
-      );
-
-    }
+    this.profesorApi.calificar(entrega.id, calificacion, comentario || '').subscribe({
+      next: () => {
+        alert('Calificación guardada correctamente.');
+        this.cargarDatosProfesor();
+      },
+      error: error => alert(error?.error?.message || 'No se pudo guardar la calificación.')
+    });
 
   }
 
 
   marcarComoRevisada(entrega: Entrega): void {
-
-    this.entregaService.marcarRevisada(entrega.id);
-
-    alert('La entrega se marcó como revisada.');
+    this.profesorApi.marcarRevisada(entrega.id).subscribe({
+      next: () => {
+        alert('La entrega se marcó como revisada.');
+        this.cargarDatosProfesor();
+      },
+      error: error => alert(error?.error?.message || 'No se pudo actualizar la entrega.')
+    });
 
   }
 
@@ -470,12 +483,13 @@ export class Dashboard {
 
     }
 
-    this.entregaService.guardarRetroalimentacion(
-      entrega.id,
-      comentario.trim()
-    );
-
-    alert('Retroalimentación guardada correctamente.');
+    this.profesorApi.guardarRetroalimentacion(entrega.id, comentario.trim()).subscribe({
+      next: () => {
+        alert('Retroalimentación guardada correctamente.');
+        this.cargarDatosProfesor();
+      },
+      error: error => alert(error?.error?.message || 'No se pudo guardar la retroalimentación.')
+    });
 
   }
 
@@ -658,11 +672,9 @@ export class Dashboard {
 
     }
 
-    this.gradosDisponibles =
-      this.entregaService.obtenerGradosProfesor(
-        this.profesorDocumento,
-        this.materiaTareaSeleccionada
-      );
+    this.gradosDisponibles = [...new Set(this.clasesProfesor
+      .filter(clase => this.normalizarTexto(clase.asignatura) === this.normalizarTexto(this.materiaTareaSeleccionada))
+      .map(clase => clase.grado))];
 
     this.gradoTareaSeleccionado =
       this.gradosDisponibles[0] || '';
@@ -721,146 +733,43 @@ export class Dashboard {
   }
 
 
-  publicarTarea(
-    titulo: string,
-    contenido: string,
-    fechaEntrega: string
-  ): void {
-
-
-    if (!titulo.trim()) {
-
-      alert('Escribe el título de la tarea.');
-
+  publicarTarea(titulo: string, contenido: string, fechaEntrega: string): void {
+    if (!titulo.trim() || !contenido.trim() || !fechaEntrega || !this.materiaTareaSeleccionada || !this.gradoTareaSeleccionado || !this.periodoTareaSeleccionado) {
+      alert('Completa el título, las instrucciones, la materia, el grado, la fecha y el periodo.');
       return;
-
     }
+    this.guardarTareaEnApi(titulo, contenido, fechaEntrega);
+  }
 
-    if (!contenido.trim()) {
-
-      alert('Escribe las instrucciones de la tarea.');
-
+  private guardarTareaEnApi(titulo: string, contenido: string, fechaEntrega: string): void {
+    const clase = this.clasesProfesor.find(item =>
+      this.normalizarTexto(item.asignatura) === this.normalizarTexto(this.materiaTareaSeleccionada) &&
+      this.normalizarTexto(item.grado) === this.normalizarTexto(this.gradoTareaSeleccionado) &&
+      item.periodo === this.periodoTareaSeleccionado);
+    if (!clase) {
+      alert('No se encontró una clase asignada para esa materia, grado y periodo.');
       return;
-
     }
-
-    if (!this.materiaTareaSeleccionada) {
-
-      alert('Selecciona una materia.');
-
-      return;
-
-    }
-
-    if (!this.gradoTareaSeleccionado) {
-
-      alert('Selecciona un grado.');
-
-      return;
-
-    }
-
-    if (!fechaEntrega) {
-
-      alert('Selecciona una fecha de entrega.');
-
-      return;
-
-    }
-
-    if (!this.periodoTareaSeleccionado) {
-
-      alert('Selecciona un periodo académico.');
-
-      return;
-
-    }
-
-    if (!this.profesorDocumento) {
-
-      alert('No se pudo identificar al profesor.');
-
-      return;
-
-    }
-
-    try {
-
-
-      const datosTarea = {
-
-        titulo: titulo.trim(),
-
-        contenido: contenido.trim(),
-
-        asignatura: this.materiaTareaSeleccionada,
-
-        grado: this.gradoTareaSeleccionado,
-
-        fechaEntrega: fechaEntrega,
-
-        profesorDocumento: this.profesorDocumento,
-
-        nombreProfesor: this.nombreProfesor,
-
-        periodo: this.periodoTareaSeleccionado
-
-      };
-
-
-      if (this.tareaEditandoId) {
-
-        this.entregaService.actualizarTarea(
-
-          this.tareaEditandoId,
-
-          datosTarea,
-
-          this.archivoTareaSeleccionado || undefined
-
-        );
-
-        this.entregaService.sincronizarTareasDesdeStorage();
-
-        alert('La tarea se actualizó correctamente.');
-
-      }
-
-
-      else {
-
-        this.entregaService.publicarTarea(
-
-          datosTarea,
-
-          this.archivoTareaSeleccionado || undefined
-
-        );
-
-        this.entregaService.sincronizarTareasDesdeStorage();
-
-        alert('Tarea publicada correctamente.');
-
-      }
-
-
-      this.cerrarModalTarea();
-
-    } catch (error) {
-
-      console.error(
-        'Error al guardar la tarea:',
-        error
-      );
-
-      alert(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo guardar la tarea.'
-      );
-
-    }
-
+    const tareaActual = this.tareaEditandoId
+      ? this.tareasCambio.find(item => item.id === this.tareaEditandoId)
+      : undefined;
+    const datos = {
+      claseId: tareaActual?.claseId || clase.id,
+      titulo: titulo.trim(), contenido: contenido.trim(), asignatura: clase.asignatura,
+      grado: clase.grado, fechaEntrega, periodo: this.periodoTareaSeleccionado,
+      permitirEntregasTardias: false, permitirReentregas: false
+    };
+    const request = this.tareaEditandoId
+      ? this.profesorApi.actualizarTarea(this.tareaEditandoId, datos, this.archivoTareaSeleccionado)
+      : this.profesorApi.crearTarea(datos, this.archivoTareaSeleccionado);
+    request.subscribe({
+      next: () => {
+        alert(this.tareaEditandoId ? 'La tarea se actualizó correctamente.' : 'Tarea publicada correctamente.');
+        this.cerrarModalTarea();
+        this.cargarDatosProfesor();
+      },
+      error: error => alert(error?.error?.message || 'No se pudo guardar la tarea.')
+    });
   }
 
 
@@ -871,87 +780,17 @@ export class Dashboard {
 
 
   get gradosAnuncioDisponibles(): string[] {
-
-    const documentoActual =
-      String(this.profesorDocumento).trim();
-
-    const grados = this.entregaService.asignacionesDocentes
-
-      .filter(asignacion =>
-        String(asignacion.documentoProfesor).trim() ===
-        documentoActual
-      )
-
-      .map(asignacion =>
-        String(asignacion.grado || '').trim()
-      )
-
-      .filter(grado => grado !== '');
-
-    return [...new Set(grados)];
+    return [...new Set(this.clasesProfesor.map(clase => clase.grado.trim()).filter(Boolean))];
 
   }
 
 
 
   cargarAnuncios(): void {
-
-    try {
-
-      const datos = localStorage.getItem(
-        this.ANUNCIOS_STORAGE_KEY
-      );
-
-      if (!datos) {
-
-        this.anuncios = [];
-
-        return;
-
-      }
-
-      const anunciosGuardados: Anuncio[] = JSON.parse(datos);
-
-      if (!Array.isArray(anunciosGuardados)) {
-
-        this.anuncios = [];
-
-        return;
-
-      }
-
-      this.anuncios = anunciosGuardados.filter(anuncio =>
-
-        String(anuncio.profesorDocumento).trim() ===
-        String(this.profesorDocumento).trim()
-
-      );
-
-      console.log('Anuncios del profesor:', this.anuncios);
-
-    } catch (error) {
-
-      console.error('Error al cargar anuncios:', error);
-
-      this.anuncios = [];
-
-    }
-
-  }
-
-
-  @HostListener('window:storage', ['$event'])
-  detectarCambiosAnuncios(event: StorageEvent): void {
-
-    if (
-      event.key === this.ANUNCIOS_STORAGE_KEY ||
-      event.key === null
-    ) {
-
-      this.cargarAnuncios();
-
-    }
-
+    this.profesorApi.anuncios().subscribe({
+      next: anuncios => this.anuncios = [...new Map(anuncios.map(anuncio => [anuncio.id, this.mapearAnuncio(anuncio)] as const)).values()],
+      error: error => this.mostrarErrorApi(error)
+    });
   }
 
 
@@ -987,131 +826,30 @@ export class Dashboard {
   }
 
 
-  crearAnuncio(
-    titulo: string,
-    mensaje: string,
-    grado: string
-  ): void {
-
+  crearAnuncio(titulo: string, mensaje: string, grado: string): void {
     if (!titulo.trim() || !mensaje.trim()) {
-
       alert('Completa el título y el mensaje del anuncio.');
-
       return;
-
     }
-
-    if (!this.profesorDocumento) {
-
-      alert(
-        'No se pudo identificar al profesor que publica el anuncio.'
-      );
-
-      return;
-
-    }
-
-    if (!grado || !grado.trim()) {
-
+    if (!grado.trim()) {
       alert('Selecciona el grado al que va dirigido el anuncio.');
-
       return;
-
     }
-
-    // Verificar que el profesor tenga asignado ese grado.
-
-    const gradoValido = this.gradosAnuncioDisponibles.some(
-      gradoDisponible =>
-
-        this.normalizarTexto(gradoDisponible) ===
-        this.normalizarTexto(grado)
-
-    );
-
-    if (!gradoValido) {
-
-      alert('No tienes asignado el grado seleccionado.');
-
+    const clase = this.clasesProfesor.find(item =>
+      this.normalizarTexto(item.grado) === this.normalizarTexto(grado));
+    if (!clase) {
+      alert('No tienes asignada una clase para el grado seleccionado.');
       return;
-
     }
-
-    const nuevoAnuncio: Anuncio = {
-
-      id: this.generarIdAnuncio(),
-
-      titulo: titulo.trim(),
-
-      mensaje: mensaje.trim(),
-
-      grado: grado.trim(),
-
-      profesorDocumento: String(this.profesorDocumento).trim(),
-
-      nombreProfesor: this.nombreProfesor,
-
-      fecha: new Date().toISOString()
-
-    };
-
-    try {
-
-      const datos = localStorage.getItem(
-        this.ANUNCIOS_STORAGE_KEY
-      );
-
-      const anunciosGuardados: Anuncio[] = datos
-        ? JSON.parse(datos)
-        : [];
-
-      if (!Array.isArray(anunciosGuardados)) {
-
-        throw new Error(
-          'Los anuncios almacenados tienen un formato incorrecto.'
-        );
-
-      }
-
-      anunciosGuardados.unshift(nuevoAnuncio);
-
-      localStorage.setItem(
-        this.ANUNCIOS_STORAGE_KEY,
-        JSON.stringify(anunciosGuardados)
-      );
-
-      console.log('Anuncio guardado:', nuevoAnuncio);
-
-      console.log(
-        'Anuncios almacenados:',
-        JSON.parse(
-          localStorage.getItem(this.ANUNCIOS_STORAGE_KEY) || '[]'
-        )
-      );
-
-      this.cargarAnuncios();
-
-      this.cerrarModalAnuncio();
-
-      alert(`Anuncio publicado correctamente para ${grado}.`);
-
-    } catch (error) {
-
-      console.error('Error al publicar anuncio:', error);
-
-      alert('No se pudo guardar el anuncio.');
-
-    }
-
+    this.profesorApi.crearAnuncio(clase.id, titulo.trim(), mensaje.trim()).subscribe({
+      next: anuncio => {
+        this.anuncios = [this.mapearAnuncio(anuncio), ...this.anuncios];
+        this.cerrarModalAnuncio();
+        alert(`Anuncio publicado correctamente para ${grado}.`);
+      },
+      error: error => alert(error?.error?.message || 'No se pudo guardar el anuncio.')
+    });
   }
-
-
-  generarIdAnuncio(): number {
-
-    return Date.now() + Math.floor(Math.random() * 1000);
-
-  }
-
 
 irAEstudiantes(): void {
 

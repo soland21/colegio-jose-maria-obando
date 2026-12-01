@@ -42,6 +42,7 @@ export interface Entrega {
 
 export interface TareaPublicada {
   id: string;
+  claseId?: number;
   titulo: string;
   contenido: string;
   asignatura: string;
@@ -75,6 +76,8 @@ export class EntregaService {
 
  
 
+  // La aplicación del estudiante conserva su catálogo local existente.
+  // Al entrar al módulo docente, estas asignaciones se sustituyen con las reales de la API.
   asignacionesDocentes: AsignacionDocente[] = [
     { grado: 'Sexto', asignatura: 'Matemáticas', documentoProfesor: '1234567890' },
     { grado: 'Sexto', asignatura: 'Español', documentoProfesor: '1020304050' },
@@ -109,6 +112,16 @@ export class EntregaService {
   );
 
   anuncios$ = this.anunciosSubject.asObservable();
+
+  reemplazarDatosProfesor(tareas: TareaPublicada[], entregas: Entrega[], anuncios: AnuncioPublicado[]): void {
+    this.tareasSubject.next(tareas);
+    this.entregasSubject.next(entregas);
+    this.anunciosSubject.next(anuncios);
+  }
+
+  establecerEntregasProfesor(entregas: Entrega[]): void {
+    this.entregasSubject.next(entregas);
+  }
 
 
   private normalizarTexto(texto: string): string {

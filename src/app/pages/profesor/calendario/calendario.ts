@@ -2,6 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { ProfesorApiService } from '../../services/profesor-api.service';
 
 interface TareaCalendario {
   id: string;
@@ -80,7 +81,7 @@ export class Calendario implements OnInit {
     'Jueves', 'Viernes', 'Sábado', 'Domingo'
   ];
 
-  constructor(private router: Router) {}
+  constructor(private router: Router, private profesorApi: ProfesorApiService) {}
 
   ngOnInit(): void {
     this.cargarProfesor();
@@ -145,89 +146,29 @@ export class Calendario implements OnInit {
       return;
     }
 
-    this.cargarTareas();
-    this.cargarAnuncios();
-
-    this.eventos.sort((a, b) =>
-      this.convertirFecha(a.fecha).getTime() -
-      this.convertirFecha(b.fecha).getTime()
-    );
-  }
-
-  cargarTareas(): void {
-    const tareasGuardadas = localStorage.getItem('tareasColegio');
-
-    if (!tareasGuardadas) {
-      return;
-    }
-
-    try {
-      const tareas: TareaCalendario[] = JSON.parse(tareasGuardadas);
-
-      tareas.forEach(tarea => {
-        if (
-          String(tarea.profesorDocumento || '').trim() !==
-          this.documentoProfesor
-        ) {
-          return;
-        }
-
-        if (!tarea.fechaEntrega) {
-          return;
-        }
-
-        this.eventos.push({
-          id: `tarea-${tarea.id}`,
-          titulo: tarea.titulo || 'Tarea sin título',
-          descripcion: tarea.contenido || 'Fecha límite de entrega de la tarea.',
-          fecha: this.normalizarFecha(tarea.fechaEntrega),
-          tipo: 'tarea',
-          grado: tarea.grado || '',
-          asignatura: tarea.asignatura || ''
-        });
-      });
-
-    } catch {
-      console.error('No fue posible cargar las tareas del calendario.');
-    }
-  }
-
-  cargarAnuncios(): void {
-    const anunciosGuardados = localStorage.getItem('anunciosColegio');
-
-    if (!anunciosGuardados) {
-      return;
-    }
-
-    try {
-      const anuncios: AnuncioCalendario[] = JSON.parse(anunciosGuardados);
-
-      anuncios.forEach(anuncio => {
-        if (
-          String(anuncio.profesorDocumento || '').trim() !==
-          this.documentoProfesor
-        ) {
-          return;
-        }
-
-        if (!anuncio.fecha) {
-          return;
-        }
-
-        this.eventos.push({
-          id: `anuncio-${anuncio.id}`,
-          titulo: anuncio.titulo || 'Anuncio del profesor',
-          descripcion: anuncio.mensaje || 'Anuncio publicado para el grupo.',
-          fecha: this.normalizarFecha(anuncio.fecha),
-          tipo: 'anuncio',
-          grado: anuncio.grado || '',
-          asignatura: ''
-        });
-      });
-
-    } catch {
-      console.error('No fue posible cargar los anuncios del calendario.');
-    }
+    const desde = this.formatoFecha(new Date(this.mesActual.getFullYear(), this.mesActual.getMonth(), 1));
+    const hasta = this.formatoFecha(new Date(this.mesActual.getFullYear(), this.mesActual.getMonth() + 1, 0));
+    this.profesorApi.calendario(desde, hasta).subscribe({
+      next: eventos => {
+        this.eventos = eventos.map(evento => ({
+          id: `${evento.tipo}-${evento.id}`,
+          titulo: evento.titulo,
+          descripcion: evento.descripcion,
+          fecha: this.normalizarFecha(evento.fecha),
+          tipo: evento.tipo,
+          grado: evento.grado,
+          asignatura: evento.asignatura
+        })).sort((a, b) => a.fecha.localeCompare(b.fecha));
+        this.generarCalendario();
+        this.actualizarEventosDelDia();
+      },
+      error: error => {
+        console.error('No se pudo cargar el calendario del profesor:', error);
+        this.eventos = [];
+        this.generarCalendario();
+        this.actualizarEventosDelDia();
+      }
+    });
   }
 
   normalizarFecha(valor: string): string {
@@ -326,7 +267,7 @@ export class Calendario implements OnInit {
       1
     );
 
-    this.generarCalendario();
+    this.cargarEventos();
   }
 
   irAHoy(): void {
@@ -339,8 +280,7 @@ export class Calendario implements OnInit {
 
     this.fechaSeleccionada = new Date(this.fechaActual);
 
-    this.generarCalendario();
-    this.actualizarEventosDelDia();
+    this.cargarEventos();
   }
 
   cambiarFiltro(tipo: TipoEvento): void {

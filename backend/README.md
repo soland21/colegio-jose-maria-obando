@@ -1,6 +1,6 @@
-# Backend de autenticación
+# Backend del sistema académico
 
-API Spring Boot para autenticar el documento (`users.login`) y contraseña contra MySQL. Emite un JWT HS256 válido durante una hora; solo permite anónimamente `POST /api/auth/login`. Las contraseñas se comparan con BCrypt y las cuentas inactivas no pueden ingresar.
+API Spring Boot para autenticación y gestión del módulo de profesor. El login autentica el documento (`users.login`) y contraseña contra MySQL y emite un JWT HS256 válido durante una hora. Las contraseñas se comparan con BCrypt y las cuentas inactivas no pueden ingresar.
 
 ## Requisitos y ejecución
 
@@ -11,6 +11,18 @@ mvn spring-boot:run
 ```
 
 Genera un secreto local con `openssl rand -base64 32`. Crea las cuentas mediante un proceso administrativo que aplique BCrypt y guarde el hash en `users.password_hash`; este MVP no incluye registro ni contraseñas predeterminadas.
+
+## API del profesor
+
+Todas las rutas `/api/profesor/**` requieren el JWT de una cuenta con rol `TEACHER` y un registro en `teacher_profiles`. La identidad docente se toma del token, y las operaciones se limitan a las clases asignadas en `class_teachers` del año activo.
+
+- `GET /api/profesor/dashboard`, `GET /api/profesor/clases?grado=...` y `GET /api/profesor/estudiantes?grado=...` devuelven resumen, asignaciones y estudiantes activos matriculados en los grupos que dicta el profesor.
+- `GET /api/profesor/tareas?claseId=...`, `POST /api/profesor/tareas`, `PUT /api/profesor/tareas/{id}`, `DELETE /api/profesor/tareas/{id}` gestionan actividades publicadas. Las solicitudes de creación/edición son multipart con `datos` (JSON) y un `archivo` PDF opcional (máximo 10 MB).
+- `GET /api/profesor/entregas?tareaId=...` lista entregas; `GET /api/profesor/entregas/{id}/archivo` descarga el PDF; `PUT /api/profesor/entregas/{id}/calificacion` guarda nota de 1 a 5 y retroalimentación.
+- `PUT /api/profesor/entregas/{id}/revision` marca una entrega como revisada; `PUT /api/profesor/entregas/{id}/retroalimentacion` guarda comentarios sin exigir una nota.
+- `GET /api/profesor/anuncios`, `POST /api/profesor/anuncios` y `GET /api/profesor/calendario?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` gestionan anuncios por grupo y consultan fechas de tareas/anuncios.
+
+Los adjuntos se guardan fuera de MySQL en `./storage` por defecto. Se puede cambiar la ruta con `APP_STORAGE_PATH` mediante la propiedad `app.storage.path` del entorno de Spring. En una base ya creada, ejecuta una sola vez `../db/migrations/V002__teacher_submission_review.sql`. El esquema requiere que los cursos, periodos, profesores, asignaciones y matrículas estén cargados en las tablas relacionadas antes de usar estas rutas.
 
 ## Pruebas
 

@@ -8,6 +8,7 @@ import {
   PeriodoAcademico,
   PERIODOS_ACADEMICOS
 } from '../../services/entrega.service';
+import { ClaseProfesor, ProfesorApiService } from '../../services/profesor-api.service';
 
 
 interface FilaCalificacion {
@@ -41,6 +42,7 @@ export class Calificaciones {
   materiaSeleccionada = 'Todas';
 
   entregas: Entrega[] = [];
+  clases: ClaseProfesor[] = [];
 
 
   mostrarMasOpciones = false;
@@ -51,7 +53,8 @@ export class Calificaciones {
 
   constructor(
     public entregaService: EntregaService,
-    private router: Router
+    private router: Router,
+    private profesorApi: ProfesorApiService
   ) {
 
 
@@ -78,25 +81,32 @@ export class Calificaciones {
 
     }
 
-    this.entregaService.entregas$.subscribe(entregas => {
-
-      this.entregas = [...entregas];
-
+    this.entregaService.entregas$.subscribe(entregas => this.entregas = [...entregas]);
+    this.profesorApi.clases().subscribe({
+      next: clases => {
+        this.clases = clases;
+      },
+      error: error => console.error('No se pudieron cargar las materias:', error)
+    });
+    this.profesorApi.entregas().subscribe({
+      next: entregas => this.entregaService.establecerEntregasProfesor(entregas.map(entrega => ({
+        id: String(entrega.id), tareaId: String(entrega.tareaId), titulo: entrega.titulo,
+        asignatura: entrega.asignatura, fechaTarea: '', nombreEstudiante: entrega.nombreEstudiante,
+        documentoEstudiante: entrega.documentoEstudiante, grado: entrega.grado,
+        profesorDocumento: this.profesorDocumento, nombreArchivo: entrega.nombreArchivo,
+        fechaEntrega: entrega.fechaEntrega,
+        estado: entrega.estado === 'Revisada' ? 'Revisada' : 'Pendiente de revisión',
+        calificacion: entrega.calificacion, retroalimentacion: entrega.retroalimentacion || '',
+        periodo: entrega.periodo as PeriodoAcademico, numeroNota: entrega.numeroNota
+      }))),
+      error: error => console.error('No se pudieron cargar las calificaciones:', error)
     });
 
   }
 
   get materias(): string[] {
 
-    const materias = this.entregaService.asignacionesDocentes
-
-      .filter(asignacion =>
-        asignacion.documentoProfesor === this.profesorDocumento
-      )
-
-      .map(asignacion => asignacion.asignatura);
-
-    return [...new Set(materias)];
+    return [...new Set(this.clases.map(clase => clase.asignatura))];
 
   }
 
