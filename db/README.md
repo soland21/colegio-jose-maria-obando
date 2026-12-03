@@ -12,6 +12,10 @@ mysql -u root -p < db/schema.sql
 
 El script crea `colegio_jose_maria_obando` si todavía no existe. No crea cuentas de ejemplo ni contraseñas predeterminadas.
 
+Para habilitar una cuenta de demostración de estudiante en desarrollo, ejecuta `db/setup-dev-student.sql` después de crear la base. Usa el documento `1000000001` y la contraseña `Estudiante2026!`. El script la inscribe en el primer grupo activo del año vigente si ya existe; de lo contrario podrá iniciar sesión, pero todavía no tendrá grado asignado. Esta cuenta es solo para desarrollo y conviene cambiar o eliminar sus credenciales antes de publicar el sistema.
+
+Para cargar un flujo de prueba de profesor a estudiante, ejecuta `db/seed-test-data.sql` después de `schema.sql` y de la migración V002 si la base ya existía. El seed solo agrega registros faltantes: crea Sexto A/B de 2026, asigna Matemáticas al docente y matricula cada estudiante en un grupo distinto. Incluye tres tareas, una entrega ya calificada y otra pendiente para probar una nueva entrega. Cuentas de prueba: profesor `1000000000` / `Docente2026!`; estudiante de Sexto A `1000000001` / `Estudiante2026!`; estudiante de Sexto B `1000000002` / `Estudiante2026!`.
+
 ## Relaciones principales
 
 - `users` contiene las credenciales y el rol. `teacher_profiles` y `student_profiles` guardan los datos específicos de cada perfil.

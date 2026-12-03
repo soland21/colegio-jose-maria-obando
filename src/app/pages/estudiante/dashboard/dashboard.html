@@ -64,6 +64,21 @@
           Calificaciones
         </a>
 
+        <a routerLink="/estudiante/tareas" routerLinkActive="active" class="menu-item">
+          <span>📝</span>
+          Tareas
+        </a>
+
+        <a routerLink="/estudiante/anuncios" routerLinkActive="active" class="menu-item">
+          <span>📢</span>
+          Anuncios
+        </a>
+
+        <a routerLink="/estudiante/materias" routerLinkActive="active" class="menu-item">
+          <span>📚</span>
+          Mis asignaturas
+        </a>
+
         <div class="more-options">
 
           <button
@@ -85,6 +100,11 @@
               class="menu-item">
               <span>📅</span>
               Calendario
+            </a>
+
+            <a routerLink="/estudiante/perfil" routerLinkActive="active" class="menu-item">
+              <span>👤</span>
+              Mi perfil
             </a>
 
           </div>
@@ -170,9 +190,34 @@
 
       </section>
 
+      <section class="student-shortcuts" aria-label="Accesos académicos">
+        <a routerLink="/estudiante/tareas"><span>📝</span><strong>Mis tareas</strong><small>Consulta actividades y entregas</small></a>
+        <a routerLink="/estudiante/calificaciones"><span>📊</span><strong>Mis calificaciones</strong><small>Revisa tus notas publicadas</small></a>
+        <a routerLink="/estudiante/anuncios"><span>📢</span><strong>Anuncios</strong><small>Novedades de tus docentes</small></a>
+        <a routerLink="/estudiante/materias"><span>📚</span><strong>Mis asignaturas</strong><small>Clases de {{ grado }}</small></a>
+        <a routerLink="/estudiante/calendario"><span>📅</span><strong>Calendario</strong><small>Fechas de tus actividades</small></a>
+        <a routerLink="/estudiante/perfil"><span>👤</span><strong>Mi perfil</strong><small>Consulta tus datos</small></a>
+      </section>
+
+      <section class="content-card recent-grades-section">
+        <div class="section-heading">
+          <div><h2>Calificaciones recientes</h2><p>Notas publicadas para tus actividades.</p></div>
+          <a routerLink="/estudiante/calificaciones">Ver todas</a>
+        </div>
+        @for (entrega of calificacionesRecientes; track entrega.id) {
+          <article class="recent-grade-item">
+            <span class="recent-grade-score">{{ entrega.calificacion | number:'1.1-2' }}</span>
+            <div><strong>{{ entrega.titulo }}</strong><small>{{ entrega.asignatura }} · {{ entrega.periodo || 'Periodo académico' }}</small></div>
+          </article>
+        }
+        @if (calificacionesRecientes.length === 0) {
+          <p class="no-recent-grades">Cuando tus profesores publiquen tus notas, las verás aquí.</p>
+        }
+      </section>
+
       <div class="content-grid">
 
-        <section class="content-card tasks-section">
+        <section id="tareasPendientes" class="content-card tasks-section">
 
           <div class="section-heading">
 

@@ -12,6 +12,7 @@ import { SeleccionarGrado } from './pages/profesor/seleccionar-grado/seleccionar
 
 import { Calificaciones } from './pages/profesor/calificaciones/calificaciones';
 import { Calendario } from './pages/profesor/calendario/calendario';
+import { PortalEstudiante } from './pages/estudiante/portal/portal';
 import { authGuard, roleGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
@@ -29,6 +30,13 @@ export const routes: Routes = [
   {
     path: 'estudiante/inicio',
     component: Dashboard,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['estudiante'] }
+  },
+
+  {
+    path: 'estudiante/:seccion',
+    component: PortalEstudiante,
     canActivate: [authGuard, roleGuard],
     data: { roles: ['estudiante'] }
   },

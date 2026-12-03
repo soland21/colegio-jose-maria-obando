@@ -1,0 +1,81 @@
+<div class="student-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/estudiante/inicio">
+      <img src="/logocolegio.png" alt="Logo del colegio">
+      <span><strong>Colegio José María Obando</strong><small>Plataforma académica</small></span>
+    </a>
+    <div class="user-info"><div class="avatar">{{ nombre.charAt(0).toUpperCase() }}</div><span><strong>{{ nombre }}</strong><small>Estudiante · {{ grado || 'Grado sin asignar' }}</small></span></div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <span class="menu-title">MENÚ PRINCIPAL</span>
+      <nav>
+        <a routerLink="/estudiante/inicio" routerLinkActive="active"><span>🏠</span>Inicio</a>
+        <a routerLink="/estudiante/tareas" routerLinkActive="active"><span>📝</span>Tareas</a>
+        <a routerLink="/estudiante/calificaciones" routerLinkActive="active"><span>📊</span>Calificaciones</a>
+        <a routerLink="/estudiante/anuncios" routerLinkActive="active"><span>📢</span>Anuncios</a>
+        <a routerLink="/estudiante/materias" routerLinkActive="active"><span>📚</span>Mis asignaturas</a>
+        <a routerLink="/estudiante/calendario" routerLinkActive="active"><span>📅</span>Calendario</a>
+        <a routerLink="/estudiante/perfil" routerLinkActive="active"><span>👤</span>Mi perfil</a>
+      </nav>
+      <button type="button" class="logout" (click)="cerrarSesion()"><span>↪</span>Cerrar sesión</button>
+    </aside>
+
+    <main class="main-content">
+      <section class="welcome">
+        <div><span class="eyebrow">ESPACIO ESTUDIANTIL</span><h1>{{ titulo }}</h1><p>{{ nombre }}, aquí encuentras la información académica de tus clases.</p></div>
+        <div class="welcome-icon">{{ seccion === 'calificaciones' ? '📊' : seccion === 'anuncios' ? '📢' : seccion === 'calendario' ? '📅' : seccion === 'materias' ? '📚' : seccion === 'perfil' ? '👤' : '📝' }}</div>
+      </section>
+
+      @if (seccion === 'tareas') {
+        <section class="summary-grid">
+          <article class="summary-card"><span class="summary-icon pending-icon">📝</span><div><small>Tareas pendientes</small><strong>{{ pendientes.length }}</strong></div></article>
+          <article class="summary-card"><span class="summary-icon done-icon">✓</span><div><small>Tareas entregadas</small><strong>{{ entregadas.length }}</strong></div></article>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><h2>Actividades de mis clases</h2><p>Revisa las instrucciones, la asignatura y la fecha límite.</p></div><label class="filter">Asignatura<select [value]="materiaFiltro" (change)="materiaFiltro = $any($event.target).value"><option>Todas</option>@for (materia of materias; track materia) {<option [value]="materia">{{ materia }}</option>}</select></label></div>
+          @for (task of tareasVisibles; track task.id) {
+            <article class="list-card"><span class="item-icon">📝</span><div class="item-body"><span class="tag">{{ task.asignatura }} · {{ task.periodo || 'Actividad' }}</span><h3>{{ task.titulo }}</h3><p>{{ task.contenido }}</p><small>Docente: {{ task.nombreProfesor }} · Entrega: {{ formatearFecha(task.fechaEntrega) }}</small>@if (task.nombreArchivo) {<small class="attachment">📎 Material: {{ task.nombreArchivo }}</small>}</div><div class="item-action"><span class="status" [class.status-done]="entregaDe(task.id)">{{ entregaDe(task.id) ? entregaDe(task.id)?.estado : 'Pendiente' }}</span>@if (entregaDe(task.id); as delivery) {<small>Enviada {{ formatearFechaHora(delivery.fechaEntrega) }}</small>} @else {<a routerLink="/estudiante/inicio" fragment="tareasPendientes" class="primary-link">Ir a entregar</a>}</div></article>
+          }
+          @if (!tareasVisibles.length) {<div class="empty"><span>🎉</span><h3>Todavía no hay tareas publicadas</h3><p>Cuando tus docentes asignen una actividad aparecerá aquí.</p></div>}
+        </section>
+      }
+
+      @if (seccion === 'calificaciones') {
+        <section class="summary-grid"><article class="summary-card"><span class="summary-icon grade-icon">⭐</span><div><small>Notas publicadas</small><strong>{{ notasPublicadas.length }}</strong></div></article><article class="summary-card"><span class="summary-icon done-icon">✓</span><div><small>Materias con nota</small><strong>{{ materiasConNota }}</strong></div></article></section>
+        <section class="panel"><div class="panel-heading"><div><h2>Mis notas</h2><p>Solo se muestran tus calificaciones y la retroalimentación publicada.</p></div></div>
+          @for (delivery of notasPublicadas; track delivery.id) {<article class="list-card grade-row"><span class="grade-score">{{ delivery.calificacion | number:'1.1-2' }}</span><div class="item-body"><span class="tag">{{ delivery.asignatura }} · {{ delivery.periodo || 'Periodo académico' }}</span><h3>{{ delivery.titulo }}</h3><small>Docente: {{ docenteDe(delivery) }}</small>@if (delivery.retroalimentacion) {<p class="feedback">{{ delivery.retroalimentacion }}</p>}</div><span class="status status-done">Publicada</span></article>}
+          @if (!notasPublicadas.length) {<div class="empty"><span>📭</span><h3>Aún no tienes notas publicadas</h3><p>Las notas aparecerán aquí cuando el docente las publique.</p></div>}
+        </section>
+      }
+
+      @if (seccion === 'anuncios') {
+        <section class="panel"><div class="panel-heading"><div><h2>Anuncios de mis clases</h2><p>Publicaciones recientes dirigidas a {{ grado || 'tu grado' }}.</p></div><span class="count">{{ anuncios.length }} {{ anuncios.length === 1 ? 'anuncio' : 'anuncios' }}</span></div>
+          @for (notice of anuncios; track notice.id) {<article class="list-card"><span class="item-icon notice-icon">📢</span><div class="item-body"><span class="tag">{{ notice.grado }}</span><h3>{{ notice.titulo }}</h3><p>{{ notice.mensaje }}</p><small>{{ notice.nombreProfesor }} · {{ formatearFechaHora(notice.fecha) }}</small></div></article>}
+          @if (!anuncios.length) {<div class="empty"><span>📭</span><h3>No hay anuncios para tu grado</h3><p>Las novedades de tus docentes aparecerán aquí.</p></div>}
+        </section>
+      }
+
+      @if (seccion === 'materias') {
+        <section class="summary-grid"><article class="summary-card"><span class="summary-icon subject-icon">📚</span><div><small>Asignaturas activas</small><strong>{{ asignaturas.length }}</strong></div></article></section>
+        <section class="subject-grid">@for (subject of asignaturas; track subject.nombre) {<article class="subject-card"><span class="subject-symbol">📘</span><span class="tag">{{ grado }}</span><h2>{{ subject.nombre }}</h2><p>Docente: {{ subject.docente }}</p><small>{{ subject.tareas }} {{ subject.tareas === 1 ? 'actividad publicada' : 'actividades publicadas' }}</small><a routerLink="/estudiante/tareas">Ver tareas <span>→</span></a></article>}
+          @if (!asignaturas.length) {<div class="empty wide"><span>📚</span><h3>Tus asignaturas aparecerán aquí</h3><p>Cuando se publiquen actividades para tus clases, verás las materias en esta sección.</p></div>}
+        </section>
+      }
+
+      @if (seccion === 'calendario') {
+        <section class="panel"><div class="calendar-toolbar"><div><span class="tag">AGENDA ACADÉMICA</span><h2>{{ nombreMes }}</h2><p>Fechas de entrega y anuncios de tus clases.</p></div><div class="calendar-actions"><button type="button" (click)="cambiarMes(-1)" aria-label="Mes anterior">‹</button><button type="button" (click)="volverAHoy()">Hoy</button><button type="button" (click)="cambiarMes(1)" aria-label="Mes siguiente">›</button></div></div>
+          @for (event of eventosDelMes; track event.tipo + event.titulo + event.fecha) {<article class="list-card event-row"><span class="event-date">{{ event.fecha.slice(8, 10) }}<small>{{ mesCorto(event.fecha) }}</small></span><span class="item-icon" [class.notice-icon]="event.tipo === 'anuncio'">{{ event.tipo === 'tarea' ? '📝' : '📢' }}</span><div class="item-body"><span class="tag">{{ event.detalle }}</span><h3>{{ event.titulo }}</h3><small>{{ formatearFecha(event.fecha) }}</small></div></article>}
+          @if (!eventosDelMes.length) {<div class="empty"><span>🗓️</span><h3>No hay eventos este mes</h3><p>Las tareas y los anuncios de tus clases se mostrarán en tu agenda.</p></div>}
+        </section>
+      }
+
+      @if (seccion === 'perfil') {
+        <section class="profile-card"><div class="profile-banner"><div class="profile-avatar">{{ nombre.charAt(0).toUpperCase() }}</div><div><span class="eyebrow">CUENTA ESTUDIANTIL</span><h2>{{ nombre }}</h2><p>{{ grado || 'Grado sin asignar' }}</p></div></div><div class="profile-details"><div><small>Nombre completo</small><strong>{{ nombre }}</strong></div><div><small>Documento</small><strong>{{ documento || 'No disponible' }}</strong></div><div><small>Grado</small><strong>{{ grado || 'No asignado' }}</strong></div><div><small>Correo</small><strong>{{ correo || 'No registrado' }}</strong></div><div><small>Rol</small><strong>Estudiante</strong></div></div><p class="profile-note">Para actualizar tus datos personales, comunícate con la institución.</p></section>
+      }
+
+      <footer>Aprender hoy, construir un mejor mañana.</footer>
+    </main>
+  </div>
+</div>

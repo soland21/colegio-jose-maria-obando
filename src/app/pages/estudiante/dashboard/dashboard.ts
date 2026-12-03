@@ -2,23 +2,20 @@
 import {
   Component,
   inject,
-  OnInit,
-  OnDestroy,
-  HostListener
+  OnInit
 } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 
 import {
   RouterLink,
   RouterLinkActive
 } from '@angular/router';
 
-import { Subscription } from 'rxjs';
-
 import {
   Entrega,
-  EntregaService,
   TareaPublicada
 } from '../../services/entrega.service';
+import { AnuncioEstudianteApi, EntregaEstudianteApi, EstudianteApiService, TareaEstudianteApi } from '../../services/estudiante-api.service';
 
 
 interface Tarea extends TareaPublicada {
@@ -40,6 +37,7 @@ interface Anuncio {
   selector: 'app-dashboard-estudiante',
   standalone: true,
   imports: [
+    DecimalPipe,
     RouterLink,
     RouterLinkActive
   ],
@@ -47,14 +45,10 @@ interface Anuncio {
   styleUrl: './dashboard.css'
 })
 
-export class Dashboard implements OnInit, OnDestroy {
+export class Dashboard implements OnInit {
 
 
-  private entregaService = inject(EntregaService);
-
-  private suscripciones = new Subscription();
-
-  private readonly ANUNCIOS_STORAGE_KEY = 'anunciosColegio';
+  private estudianteApi = inject(EstudianteApiService);
 
   nombreEstudiante = 'Estudiante';
 
@@ -72,60 +66,12 @@ export class Dashboard implements OnInit, OnDestroy {
 
     this.cargarUsuario();
 
-    this.suscripciones.add(
-      this.entregaService.tareas$.subscribe(() => {
-        this.cargarTareasEstudiante();
-      })
-    );
-
-    this.suscripciones.add(
-      this.entregaService.entregas$.subscribe(() => {
-        this.cargarEntregasEstudiante();
-      })
-    );
-
     this.cargarTareasEstudiante();
 
     this.cargarEntregasEstudiante();
 
     this.cargarAnunciosEstudiante();
 
-  }
-
-  @HostListener('window:storage', ['$event'])
-  detectarCambiosStorage(event: StorageEvent): void {
-
-    if (
-      event.key === 'tareasColegio' ||
-      event.key === null
-    ) {
-
-      this.entregaService.sincronizarTareasDesdeStorage();
-
-    }
-
-    if (
-      event.key === 'entregasColegio' ||
-      event.key === null
-    ) {
-
-      this.cargarEntregasEstudiante();
-
-    }
-
-    if (
-      event.key === this.ANUNCIOS_STORAGE_KEY ||
-      event.key === null
-    ) {
-
-      this.cargarAnunciosEstudiante();
-
-    }
-
-  }
-
-  ngOnDestroy(): void {
-    this.suscripciones.unsubscribe();
   }
 
   cargarUsuario(): void {
@@ -200,37 +146,23 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   cargarTareasEstudiante(): void {
-
-    if (!this.grado) {
-
-      this.tareas = [];
-
-      return;
-    }
-
-    const tareasPublicadas =
-      this.entregaService.obtenerTareasEstudiante(
-        this.grado
-      );
-
-    this.tareas = tareasPublicadas.map(tarea => ({
-
-      ...tarea,
-
-      fecha: this.formatearFecha(tarea.fechaEntrega),
-
-      estado: 'Pendiente' as const
-
-    }));
-
-    this.actualizarEstadoTareas();
-
-    console.log('Tareas del estudiante:', this.tareas);
-
-    console.log('Tareas pendientes:', this.tareasPendientes);
-
-    console.log('Tareas entregadas:', this.tareasEntregadas);
-
+    this.estudianteApi.tareas().subscribe({
+      next: (items: TareaEstudianteApi[]) => {
+        this.tareas = items.map(tarea => ({
+          id: String(tarea.id), claseId: tarea.claseId, titulo: tarea.titulo, contenido: tarea.contenido,
+          asignatura: tarea.asignatura, grado: tarea.grado, fechaEntrega: tarea.fechaEntrega,
+          profesorDocumento: '', nombreProfesor: tarea.nombreProfesor, nombreArchivo: tarea.nombreArchivo,
+          fechaPublicacion: tarea.fechaPublicacion, periodo: tarea.periodo as TareaPublicada['periodo'],
+          fecha: this.formatearFecha(tarea.fechaEntrega),
+          estado: tarea.estadoEntrega ? 'Entregada' : 'Pendiente'
+        }));
+        this.actualizarEstadoTareas();
+      },
+      error: error => {
+        console.error('No se pudieron cargar las tareas del estudiante:', error);
+        this.tareas = [];
+      }
+    });
   }
 
   formatearFecha(fecha: string): string {
@@ -280,23 +212,25 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   cargarEntregasEstudiante(): void {
-
-    if (!this.documentoEstudiante) {
-
-      this.entregasEstudiante = [];
-
-      this.actualizarEstadoTareas();
-
-      return;
-    }
-
-    this.entregasEstudiante =
-      this.entregaService.obtenerEntregasEstudiante(
-        this.documentoEstudiante
-      );
-
-    this.actualizarEstadoTareas();
-
+    this.estudianteApi.entregas().subscribe({
+      next: (items: EntregaEstudianteApi[]) => {
+        this.entregasEstudiante = items.map(entrega => ({
+          id: String(entrega.id), tareaId: String(entrega.tareaId), titulo: entrega.titulo,
+          asignatura: entrega.asignatura, fechaTarea: '', nombreEstudiante: this.nombreEstudiante,
+          documentoEstudiante: this.documentoEstudiante, grado: entrega.grado,
+          profesorDocumento: '', nombreArchivo: entrega.nombreArchivo, fechaEntrega: entrega.fechaEntrega,
+          estado: entrega.estado === 'Revisada' ? 'Revisada' : 'Pendiente de revisión',
+          calificacion: entrega.calificacion, retroalimentacion: entrega.retroalimentacion || '',
+          periodo: entrega.periodo as Entrega['periodo']
+        }));
+        this.actualizarEstadoTareas();
+      },
+      error: error => {
+        console.error('No se pudieron cargar las entregas del estudiante:', error);
+        this.entregasEstudiante = [];
+        this.actualizarEstadoTareas();
+      }
+    });
   }
 
   actualizarEstadoTareas(): void {
@@ -348,60 +282,16 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   cargarAnunciosEstudiante(): void {
-
-    if (!this.grado) {
-
-      this.anuncios = [];
-
-      return;
-    }
-
-    try {
-
-      const datos = localStorage.getItem(
-        this.ANUNCIOS_STORAGE_KEY
-      );
-
-      if (!datos) {
-
+    this.estudianteApi.anuncios().subscribe({
+      next: (items: AnuncioEstudianteApi[]) => this.anuncios = items.map(anuncio => ({
+        id: anuncio.id, titulo: anuncio.titulo, mensaje: anuncio.mensaje, grado: anuncio.grado,
+        profesorDocumento: '', nombreProfesor: anuncio.nombreProfesor, fecha: anuncio.fecha
+      })),
+      error: error => {
+        console.error('No se pudieron cargar los anuncios del estudiante:', error);
         this.anuncios = [];
-
-        return;
       }
-
-      const anunciosGuardados: Anuncio[] = JSON.parse(datos);
-
-      if (!Array.isArray(anunciosGuardados)) {
-
-        this.anuncios = [];
-
-        return;
-      }
-
-      // Mostrar únicamente los anuncios dirigidos
-      // al grado del estudiante actual.
-
-      this.anuncios = anunciosGuardados.filter(anuncio =>
-
-        this.normalizarTexto(anuncio.grado) ===
-        this.normalizarTexto(this.grado)
-
-      );
-
-      console.log(
-        'Anuncios disponibles para:',
-        this.grado,
-        this.anuncios
-      );
-
-    } catch (error) {
-
-      console.error('Error al cargar anuncios:', error);
-
-      this.anuncios = [];
-
-    }
-
+    });
   }
 
 
@@ -428,6 +318,12 @@ export class Dashboard implements OnInit, OnDestroy {
 
   get tareasEntregadas(): number {
     return this.tareasEntregadasLista.length;
+  }
+
+  get calificacionesRecientes(): Entrega[] {
+    return this.entregasEstudiante
+      .filter(entrega => entrega.calificacion !== null && entrega.calificacion !== undefined)
+      .slice(0, 4);
   }
 
 
@@ -565,32 +461,17 @@ export class Dashboard implements OnInit, OnDestroy {
       return;
     }
 
-    try {
-
-      this.entregaService.registrarEntrega(
-        this.tareaSeleccionada,
-        this.archivoSeleccionado
-      );
-
-      this.cargarEntregasEstudiante();
-
-      this.cargarTareasEstudiante();
-
-      this.cerrarFormularioEntrega();
-
-    } catch (error) {
-
-      console.error(
-        'Error al registrar la entrega:',
-        error
-      );
-
-      this.mensajeEntrega =
-        error instanceof Error
-          ? error.message
-          : 'Ocurrió un error al registrar la entrega.';
-
-    }
+    this.estudianteApi.entregar(Number(this.tareaSeleccionada.id), this.archivoSeleccionado).subscribe({
+      next: () => {
+        this.cargarEntregasEstudiante();
+        this.cargarTareasEstudiante();
+        this.cerrarFormularioEntrega();
+      },
+      error: error => {
+        console.error('Error al registrar la entrega:', error);
+        this.mensajeEntrega = error?.error?.detail || error?.error?.message || 'Ocurrió un error al registrar la entrega.';
+      }
+    });
 
   }
 

@@ -1,6 +1,6 @@
 # Backend del sistema académico
 
-API Spring Boot para autenticación y gestión del módulo de profesor. El login autentica el documento (`users.login`) y contraseña contra MySQL y emite un JWT HS256 válido durante una hora. Las contraseñas se comparan con BCrypt y las cuentas inactivas no pueden ingresar.
+API Spring Boot para autenticación y gestión de los módulos de profesor y estudiante. El login autentica el documento (`users.login`) y contraseña contra MySQL y emite un JWT HS256 válido durante una hora. Las contraseñas se comparan con BCrypt y las cuentas inactivas no pueden ingresar.
 
 ## Requisitos y ejecución
 
@@ -23,6 +23,10 @@ Todas las rutas `/api/profesor/**` requieren el JWT de una cuenta con rol `TEACH
 - `GET /api/profesor/anuncios`, `POST /api/profesor/anuncios` y `GET /api/profesor/calendario?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` gestionan anuncios por grupo y consultan fechas de tareas/anuncios.
 
 Los adjuntos se guardan fuera de MySQL en `./storage` por defecto. Se puede cambiar la ruta con `APP_STORAGE_PATH` mediante la propiedad `app.storage.path` del entorno de Spring. En una base ya creada, ejecuta una sola vez `../db/migrations/V002__teacher_submission_review.sql`. El esquema requiere que los cursos, periodos, profesores, asignaciones y matrículas estén cargados en las tablas relacionadas antes de usar estas rutas.
+
+## API del estudiante
+
+Todas las rutas `/api/estudiante/**` requieren el JWT de una cuenta con rol `STUDENT` y un perfil en `student_profiles`. `GET /api/estudiante/clases`, `/tareas`, `/entregas` y `/anuncios` solo devuelven información de grupos con matrícula activa del estudiante. `POST /api/estudiante/tareas/{id}/entregas` acepta un PDF y/o una respuesta escrita, valida pertenencia al grupo, vencimiento y política de reentregas. `GET /api/estudiante/tareas/{id}/archivo` y `/entregas/{id}/archivo` entregan adjuntos autorizados. Las notas solo se muestran si el profesor las publicó.
 
 ## Pruebas
 

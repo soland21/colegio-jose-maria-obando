@@ -328,6 +328,10 @@ export class EntregaService {
     this.tareasSubject.next(this.obtenerTareasGuardadas());
   }
 
+  sincronizarEntregasDesdeStorage(): void {
+    this.entregasSubject.next(this.obtenerEntregasGuardadas());
+  }
+
 
   obtenerTareasEstudiante(grado: string, asignatura?: string): TareaPublicada[] {
     return this.obtenerTareasGuardadas().filter(tarea =>
