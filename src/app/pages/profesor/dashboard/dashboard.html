@@ -1,8 +1,247 @@
-<div class="main-content">
+
+<div class="dashboard-page">
+
+
+  <header class="topbar">
+
+    <div class="brand">
+      <img src="/logocolegio.png" alt="Logo del colegio">
+
+      <div class="brand-info">
+        <h2>Colegio José María Obando</h2>
+        <span>Plataforma académica</span>
+      </div>
+    </div>
+
+    <div class="user-info">
+      <div class="user-avatar">
+        {{ nombreProfesor.charAt(0).toUpperCase() }}
+      </div>
+
+      <div class="user-details">
+        <strong>{{ nombreProfesor }}</strong>
+        <span>Profesor</span>
+      </div>
+    </div>
+
+  </header>
+
+  <div class="dashboard-layout">
+
+    <!-- MENÚ LATERAL -->
+
+    <aside class="sidebar">
+
+      <div class="sidebar-heading">
+        MENÚ PRINCIPAL
+      </div>
+
+      <nav class="sidebar-menu">
+
+        <a
+          routerLink="/profesor/inicio"
+          [queryParams]="materiaSeleccionada ? {materia: materiaSeleccionada} : {}"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }">
+
+          <span class="menu-icon">🏠</span>
+          <span>Inicio</span>
+        </a>
+
+        <a
+          routerLink="/profesor/calificaciones"
+          routerLinkActive="active">
+
+          <span class="menu-icon">📊</span>
+          <span>Calificaciones</span>
+        </a>
+
+        <div class="more-options">
+
+          <button
+            type="button"
+            class="more-button"
+            (click)="alternarOpciones()"
+            aria-label="Mostrar más opciones">
+            ⋮
+          </button>
+
+          <div
+            class="more-links"
+            [class.show]="mostrarMasOpciones">
+
+            <a
+              routerLink="/profesor/calendario"
+              routerLinkActive="active">
+
+              <span class="menu-icon">📅</span>
+              <span>Calendario</span>
+
+            </a>
+
+          </div>
+
+        </div>
+
+      </nav>
+
+      <div class="sidebar-bottom">
+
+        <a routerLink="/" (click)="cerrarSesion()">
+          <span class="menu-icon">🚪</span>
+          <span>Cerrar sesión</span>
+        </a>
+
+      </div>
+
+    </aside>
+
+    <main class="main-content">
 
       <!-- BIENVENIDA Y SELECTOR DE MATERIAS -->
 
-      
+      <section class="welcome-section">
+
+        <div class="welcome-information">
+
+          <span class="welcome-label">
+            PANEL DEL DOCENTE
+          </span>
+
+          <h1>
+            ¡Bienvenido, {{ nombreProfesor }}!
+          </h1>
+
+          <p>
+            Desde aquí puedes administrar tus clases,
+            actividades y seguimiento académico.
+          </p>
+
+        </div>
+
+        <div class="subject-selector">
+
+          <label class="selector-label">
+            MATERIA SELECCIONADA
+          </label>
+
+          <button
+            type="button"
+            class="subject-selector-button"
+            (click)="alternarMaterias()">
+
+            <span>
+              {{ materiaSeleccionada || 'Seleccionar materia' }}
+            </span>
+
+            <span
+              class="selector-arrow"
+              [class.rotated]="mostrarMaterias">
+              ⌄
+            </span>
+
+          </button>
+
+          @if (mostrarMaterias) {
+
+            <div class="subject-dropdown">
+
+              <div class="dropdown-heading">
+                Mis materias asignadas
+              </div>
+
+              @for (materia of materias; track materia) {
+
+                <button
+                  type="button"
+                  class="subject-option"
+                  [class.selected]="materiaSeleccionada === materia"
+                  (click)="seleccionarMateria(materia)">
+
+                  <span>{{ materia }}</span>
+
+                  @if (materiaSeleccionada === materia) {
+                    <span class="selected-check">✓</span>
+                  }
+
+                </button>
+
+              }
+
+              @if (materias.length === 0) {
+                <p class="empty-subjects">
+                  No tienes materias asignadas.
+                </p>
+              }
+
+            </div>
+
+          }
+
+        </div>
+
+      </section>
+
+      <section class="summary-grid">
+
+        <!-- ESTUDIANTES -->
+
+        <button
+          type="button"
+          class="summary-card summary-card-button"
+          (click)="irAEstudiantes()">
+
+          <div class="summary-icon green">
+            👨‍🎓
+          </div>
+
+          <div class="summary-information">
+            <span>Estudiantes</span>
+            <h2>{{ totalEstudiantes }}</h2>
+    
+          </div>
+
+          
+        </button>
+
+
+        <article class="summary-card">
+
+          <div class="summary-icon yellow">
+            📚
+          </div>
+
+          <div>
+            <span>Tareas publicadas</span>
+            <h2>{{ tareasPublicadas }}</h2>
+            <small>Actividades asignadas</small>
+          </div>
+
+        </article>
+
+        <button
+          type="button"
+          class="summary-card summary-card-button"
+          (click)="abrirModalEntregasPendientes()">
+
+          <div class="summary-icon orange">
+            📩
+          </div>
+
+          <div class="summary-information">
+            <span>Entregas por revisar</span>
+            <h2>{{ entregasPorRevisar }}</h2>
+
+            <small>
+              Haz clic para consultar los trabajos
+            </small>
+          </div>
+
+          <span class="summary-arrow">›</span>
+
+        </button>
+
+      </section>
 
       <div class="content-grid">
 
@@ -173,4 +412,678 @@
 
       </div>
 
+    </main>
+
+  </div>
+
+
+  @if (mostrarModalEntregasPendientes) {
+
+    <div
+      class="deliveries-modal-overlay"
+      (click)="cerrarModalEntregasPendientes()">
+
+      <section
+        class="deliveries-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="deliveries-modal-title"
+        (click)="$event.stopPropagation()">
+
+        <div class="deliveries-modal-header">
+
+          <div class="deliveries-modal-icon">
+            📩
+          </div>
+
+          <button
+            type="button"
+            class="deliveries-close-button"
+            (click)="cerrarModalEntregasPendientes()"
+            aria-label="Cerrar ventana">
+            ×
+          </button>
+
+        </div>
+
+        <div class="deliveries-modal-content">
+
+          <span class="deliveries-modal-label">
+            ACTIVIDADES RECIBIDAS
+          </span>
+
+          <h2 id="deliveries-modal-title">
+            Entregas por revisar
+          </h2>
+
+          <p class="deliveries-modal-description">
+            Aquí puedes consultar los trabajos que tus estudiantes
+            han enviado y que todavía no has revisado.
+          </p>
+
+          <div class="deliveries-summary">
+
+            <span>Trabajos pendientes de revisión</span>
+
+            <strong>
+              {{ entregasPendientesRevision.length }}
+            </strong>
+
+          </div>
+
+          <div class="pending-deliveries-list">
+
+            @for (
+              entrega of entregasPendientesRevision;
+              track entrega.id
+            ) {
+
+              <article class="pending-delivery-item">
+
+                <div class="pending-delivery-student">
+
+                  <div class="pending-student-avatar">
+                    {{ entrega.nombreEstudiante.charAt(0).toUpperCase() }}
+                  </div>
+
+                  <div class="pending-delivery-information">
+
+                    <h3>
+                      {{ entrega.nombreEstudiante }}
+                    </h3>
+
+                    <span>
+                      {{ entrega.titulo }}
+                    </span>
+
+                    <small>
+                      {{ entrega.asignatura }} · Grado {{ entrega.grado }}
+                    </small>
+
+                    <small class="pending-file-name">
+                      📄 {{ entrega.nombreArchivo }}
+                    </small>
+
+                  </div>
+
+                </div>
+
+                <div class="pending-delivery-actions">
+
+                  <span class="pending-review-status">
+                    Pendiente de revisión
+                  </span>
+
+                  <button
+                    type="button"
+                    class="pending-open-file-button"
+                    (click)="abrirArchivo(entrega)">
+                    Abrir PDF
+                  </button>
+
+                </div>
+
+                <div class="pending-feedback-section">
+
+                  <h4>Calificar actividad</h4>
+
+                  <p>
+                    Asigna una nota entre 1.0 y 5.0 y escribe
+                    una observación para el estudiante.
+                  </p>
+
+                  <label [for]="'nota-' + entrega.id">
+                    Calificación
+                  </label>
+
+                  <input
+                    #nota
+                    [id]="'nota-' + entrega.id"
+                    type="number"
+                    min="1"
+                    max="5"
+                    step="0.1"
+                    placeholder="Ej. 4.5"
+                    [value]="entrega.calificacion ?? ''">
+
+                  <label [for]="'comentario-' + entrega.id">
+                    Retroalimentación
+                  </label>
+
+                  <textarea
+                    #comentario
+                    [id]="'comentario-' + entrega.id"
+                    class="feedback-textarea"
+                    placeholder="Escribe aquí tu retroalimentación..."
+                    [value]="entrega.retroalimentacion || ''"
+                    rows="3">
+                  </textarea>
+
+                  <div class="feedback-footer">
+
+                    <button
+                      type="button"
+                      class="save-feedback-button"
+                      (click)="guardarCalificacionEntrega(
+                        entrega,
+                        nota.value,
+                        comentario.value
+                      )">
+
+                      💾 Guardar calificación
+
+                    </button>
+
+                  </div>
+
+                </div>
+
+              </article>
+
+            }
+
+            @if (entregasPendientesRevision.length === 0) {
+
+              <div class="empty-pending-deliveries">
+
+                <div class="empty-pending-icon">
+                  🎉
+                </div>
+
+                <h3>¡Todo está al día!</h3>
+
+                <p>
+                  No tienes trabajos pendientes de revisión.
+                  Cuando tus estudiantes envíen nuevas actividades,
+                  aparecerán aquí.
+                </p>
+
+              </div>
+
+            }
+
+          </div>
+
+          <div class="deliveries-modal-footer">
+
+            <button
+              type="button"
+              class="deliveries-modal-close-action"
+              (click)="cerrarModalEntregasPendientes()">
+              Cerrar
+            </button>
+
+          </div>
+
+        </div>
+
+      </section>
+
     </div>
+
+  }
+
+
+  @if (mostrarModalTarea) {
+
+    <div
+      class="task-modal-overlay"
+      (click)="cerrarModalTarea()">
+
+      <div
+        class="task-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="task-modal-title"
+        (click)="$event.stopPropagation()">
+
+
+        <div class="task-modal-header">
+
+          <div>
+
+            <span class="task-modal-label">
+              PANEL DEL DOCENTE
+            </span>
+
+            <h2 id="task-modal-title">
+              {{ tareaEditandoId ? 'Editar tarea publicada' : 'Publicar nueva tarea' }}
+            </h2>
+
+            <p>
+              {{
+                tareaEditandoId
+                  ? 'Modifica la información de la actividad publicada.'
+                  : 'Comparte una actividad con los estudiantes de tu clase.'
+              }}
+            </p>
+
+          </div>
+
+          <button
+            type="button"
+            class="close-modal-button"
+            (click)="cerrarModalTarea()"
+            aria-label="Cerrar ventana">
+            ×
+          </button>
+
+        </div>
+
+
+        <div class="task-modal-body">
+
+          <div class="task-form-group">
+
+            <label for="tituloTarea">
+              Título de la actividad <span>*</span>
+            </label>
+
+            <input
+              #tituloTarea
+              type="text"
+              id="tituloTarea"
+              [value]="tituloTareaModal"
+              placeholder="Ej. Taller de operaciones matemáticas"
+              maxlength="120">
+
+          </div>
+
+          <div class="task-form-group">
+
+            <label for="contenidoTarea">
+              Descripción e instrucciones <span>*</span>
+            </label>
+
+            <textarea
+              #contenidoTarea
+              id="contenidoTarea"
+              [value]="contenidoTareaModal"
+              placeholder="Escribe las instrucciones que deben seguir los estudiantes..."
+              rows="4">
+            </textarea>
+
+          </div>
+
+
+          <div class="task-form-row">
+
+            <div class="task-form-group">
+
+              <label for="materiaTarea">
+                Materia <span>*</span>
+              </label>
+
+              <select
+                #materiaTarea
+                id="materiaTarea"
+                [value]="materiaTareaSeleccionada"
+                (change)="materiaTareaSeleccionada = materiaTarea.value; actualizarGradosDisponibles()">
+
+                @for (materia of materias; track materia) {
+
+                  <option [value]="materia">
+                    {{ materia }}
+                  </option>
+
+                }
+
+              </select>
+
+            </div>
+
+            <div class="task-form-group">
+
+              <label for="gradoTarea">
+                Grado <span>*</span>
+              </label>
+
+              <select
+                #gradoTarea
+                id="gradoTarea"
+                [value]="gradoTareaSeleccionado"
+                (change)="gradoTareaSeleccionado = gradoTarea.value">
+
+                @for (grado of gradosDisponibles; track grado) {
+
+                  <option [value]="grado">
+                    {{ grado }}
+                  </option>
+
+                }
+
+              </select>
+
+            </div>
+
+          </div>
+
+
+          <div class="task-form-group">
+
+            <label for="periodoTarea">
+              Periodo académico <span>*</span>
+            </label>
+
+            <select
+              #periodoTarea
+              id="periodoTarea"
+              [value]="periodoTareaSeleccionado"
+              (change)="periodoTareaSeleccionado = $any(periodoTarea.value)">
+
+              @for (periodo of periodosAcademicos; track periodo) {
+
+                <option [value]="periodo">
+                  {{ periodo }}
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+
+          <div class="task-form-group">
+
+            <label for="fechaEntregaTarea">
+              Fecha límite de entrega <span>*</span>
+            </label>
+
+            <input
+              #fechaTarea
+              type="date"
+              id="fechaEntregaTarea"
+              [value]="fechaEntregaTareaModal">
+
+          </div>
+
+          <div class="task-form-group">
+
+            <label for="archivoTarea">
+              Archivo adjunto (opcional)
+            </label>
+
+            <div class="task-file-upload">
+
+              <input
+                #archivoTarea
+                type="file"
+                id="archivoTarea"
+                accept=".pdf,application/pdf"
+                (change)="seleccionarArchivo($event)">
+
+              <div class="file-upload-help">
+
+                <div class="file-upload-icon">
+                  📄
+                </div>
+
+                <div>
+
+                  <strong>
+                    Adjunta material de apoyo
+                  </strong>
+
+                  <small>
+                    Formato PDF · Máximo 10 MB
+                  </small>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            @if (archivoTareaSeleccionado) {
+
+              <div class="selected-file">
+
+                <span>📄</span>
+
+                <span class="selected-file-name">
+                  {{ archivoTareaSeleccionado.name }}
+                </span>
+
+                <button
+                  type="button"
+                  class="remove-file-button"
+                  (click)="quitarArchivo()">
+                  ×
+                </button>
+
+              </div>
+
+            }
+
+            @if (tareaEditandoId && !archivoTareaSeleccionado) {
+
+              <small class="existing-task-file">
+                Si no adjuntas un nuevo PDF, se conservará el archivo actual.
+              </small>
+
+            }
+
+          </div>
+
+
+          <div class="task-target-information">
+
+            <span>ℹ️</span>
+
+            <p>
+              Esta actividad será dirigida a los estudiantes de
+
+              <strong>
+                {{ gradoTareaSeleccionado || 'Selecciona un grado' }}
+              </strong>
+
+              en la materia
+
+              <strong>
+                {{ materiaTareaSeleccionada || 'Selecciona una materia' }}
+              </strong>
+
+              y pertenecerá al
+
+              <strong>
+                {{ periodoTareaSeleccionado }}
+              </strong>.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="task-modal-footer">
+
+          <button
+            type="button"
+            class="task-cancel-button"
+            (click)="cerrarModalTarea()">
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            class="task-submit-button"
+            (click)="publicarTarea(
+              tituloTarea.value,
+              contenidoTarea.value,
+              fechaTarea.value
+            )">
+
+            @if (tareaEditandoId) {
+              💾 Guardar cambios
+            } @else {
+              📚 Publicar tarea
+            }
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  }
+
+
+  @if (mostrarModalAnuncio) {
+
+    <div
+      class="task-modal-overlay"
+      (click)="cerrarModalAnuncio()">
+
+      <div
+        class="task-modal announcement-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="announcement-modal-title"
+        (click)="$event.stopPropagation()">
+
+
+        <div class="task-modal-header">
+
+          <div>
+
+            <span class="task-modal-label">
+              COMUNICACIÓN CON ESTUDIANTES
+            </span>
+
+            <h2 id="announcement-modal-title">
+              Crear anuncio
+            </h2>
+
+            <p>
+              Comparte información importante con tus estudiantes.
+            </p>
+
+          </div>
+
+          <button
+            type="button"
+            class="close-modal-button"
+            (click)="cerrarModalAnuncio()"
+            aria-label="Cerrar ventana">
+            ×
+          </button>
+
+        </div>
+
+
+        <div class="task-modal-body">
+
+
+          <div class="task-form-group">
+
+            <label for="tituloAnuncio">
+              Título del anuncio <span>*</span>
+            </label>
+
+            <input
+              #tituloAnuncio
+              type="text"
+              id="tituloAnuncio"
+              placeholder="Ej. Recordatorio de actividad"
+              maxlength="120">
+
+          </div>
+
+
+          <div class="task-form-group">
+
+            <label for="mensajeAnuncio">
+              Mensaje <span>*</span>
+            </label>
+
+            <textarea
+              #mensajeAnuncio
+              id="mensajeAnuncio"
+              rows="5"
+              placeholder="Escribe el mensaje para tus estudiantes...">
+            </textarea>
+
+          </div>
+
+
+          <div class="task-form-group">
+
+            <label for="gradoAnuncio">
+              Publicar para el grado <span>*</span>
+            </label>
+
+            <select
+              #gradoAnuncio
+              id="gradoAnuncio"
+              [value]="gradoAnuncioSeleccionado"
+              (change)="gradoAnuncioSeleccionado = gradoAnuncio.value">
+
+              <option value="">
+                Selecciona un grado
+              </option>
+
+              @for (grado of gradosAnuncioDisponibles; track grado) {
+
+                <option [value]="grado">
+                  {{ grado }}
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+
+          <div class="task-target-information">
+
+            <span>ℹ️</span>
+
+            <p>
+              Este anuncio solamente será visible para los estudiantes
+              del grado
+
+              <strong>
+                {{ gradoAnuncioSeleccionado || 'que selecciones' }}
+              </strong>.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="task-modal-footer">
+
+          <button
+            type="button"
+            class="task-cancel-button"
+            (click)="cerrarModalAnuncio()">
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            class="task-submit-button"
+            (click)="crearAnuncio(
+              tituloAnuncio.value,
+              mensajeAnuncio.value,
+              gradoAnuncio.value
+            )">
+
+             Publicar anuncio
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  }
+
+</div>

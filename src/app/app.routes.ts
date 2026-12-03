@@ -12,7 +12,6 @@ import { SeleccionarGrado } from './pages/profesor/seleccionar-grado/seleccionar
 
 import { Calificaciones } from './pages/profesor/calificaciones/calificaciones';
 import { Calendario } from './pages/profesor/calendario/calendario';
-import { LayoutProfesor } from './pages/profesor/layout-profesor/layout-profesor';
 import { authGuard, roleGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
@@ -35,18 +34,38 @@ export const routes: Routes = [
   },
 
   {
-    path: 'profesor',
-    component: LayoutProfesor,
+    path: 'profesor/inicio',
+    component: DashboardProfesor,
     canActivate: [authGuard, roleGuard],
-    data: { roles: ['profesor'] },
-    children: [
-      { path: 'inicio', component: DashboardProfesor },
-      { path: 'materias', component: MisMaterias },
-      { path: 'seleccionar-grado', component: SeleccionarGrado },
-      { path: 'calificaciones', component: Calificaciones },
-      { path: 'calendario', component: Calendario },
-      { path: '', pathMatch: 'full', redirectTo: 'inicio' }
-    ]
+    data: { roles: ['profesor'] }
+  },
+
+  {
+    path: 'profesor/materias',
+    component: MisMaterias,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['profesor'] }
+  },
+
+  {
+    path: 'profesor/seleccionar-grado',
+    component: SeleccionarGrado,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['profesor'] }
+  },
+
+  {
+    path: 'profesor/calificaciones',
+    component: Calificaciones,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['profesor'] }
+  },
+
+  {
+    path: 'profesor/calendario',
+    component: Calendario,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['profesor'] }
   },
 
   {

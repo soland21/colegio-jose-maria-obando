@@ -1,6 +1,6 @@
 
 import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import {
   Entrega,
@@ -24,6 +24,10 @@ interface FilaCalificacion {
 @Component({
   selector: 'app-calificaciones-profesor',
   standalone: true,
+  imports: [
+    RouterLink,
+    RouterLinkActive
+  ],
   templateUrl: './calificaciones.html',
   styleUrl: './calificaciones.css'
 })

@@ -3,7 +3,9 @@ import { Component } from '@angular/core';
 
 import {
   ActivatedRoute,
-  Router
+  Router,
+  RouterLink,
+  RouterLinkActive
 } from '@angular/router';
 
 import {
@@ -40,6 +42,10 @@ interface Anuncio {
 @Component({
   selector: 'app-dashboard-profesor',
   standalone: true,
+  imports: [
+    RouterLink,
+    RouterLinkActive
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })

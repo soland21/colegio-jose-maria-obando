@@ -7,7 +7,8 @@
 :host {
   display: block;
   width: 100%;
-  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .dashboard-page {
@@ -208,10 +209,11 @@
 .main-content {
   flex: 1;
   min-width: 0;
-  min-height: auto;
-  height: auto;
+  min-height: 0;
+  height: 100%;
 
-  overflow: visible;
+  overflow-y: auto;
+  overflow-x: hidden;
 
   scrollbar-width: thin;
   scrollbar-color: #a8cbb5 transparent;

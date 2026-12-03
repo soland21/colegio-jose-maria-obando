@@ -1,7 +1,144 @@
-<div class="main-content">
+
+<div class="dashboard-page">
+
+  <header class="topbar">
+
+    <div class="brand">
+      <img src="/logocolegio.png" alt="Logo del colegio">
+
+      <div class="brand-info">
+        <h2>Colegio José María Obando</h2>
+        <span>Plataforma institucional</span>
+      </div>
+    </div>
+
+    <div class="user-info">
+      <div class="user-avatar">CR</div>
+
+      <div>
+        <strong>{{ nombreProfesor }}</strong>
+        <span>Profesor</span>
+      </div>
+    </div>
+
+  </header>
+
+  <div class="dashboard-layout">
 
 
-      
+    <aside class="sidebar">
+
+      <div class="sidebar-heading">
+        MENÚ PRINCIPAL
+      </div>
+
+      <nav class="sidebar-menu">
+
+        <a routerLink="/profesor/inicio"
+           routerLinkActive="active"
+           [routerLinkActiveOptions]="{ exact: true }">
+          <span class="menu-icon">⌂</span>
+          <span>Inicio</span>
+        </a>
+
+        <a class="disabled-link"
+           aria-disabled="true"
+           tabindex="-1">
+          <span class="menu-icon">▤</span>
+          <span>Tareas y actividades</span>
+          <span class="lock-icon">🔒</span>
+        </a>
+
+        <a class="disabled-link"
+           aria-disabled="true"
+           tabindex="-1">
+          <span class="menu-icon">▣</span>
+          <span>Calificaciones</span>
+          <span class="lock-icon">🔒</span>
+        </a>
+
+
+        <a class="disabled-link"
+           aria-disabled="true"
+           tabindex="-1">
+          <span class="menu-icon">▤</span>
+          <span>Anuncios</span>
+          <span class="lock-icon">🔒</span>
+        </a>
+
+        <a class="disabled-link"
+           aria-disabled="true"
+           tabindex="-1">
+          <span class="menu-icon">▦</span>
+          <span>Calendario</span>
+          <span class="lock-icon">🔒</span>
+        </a>
+
+      </nav>
+
+      <div class="sidebar-bottom">
+
+        <a class="disabled-link"
+           aria-disabled="true"
+           tabindex="-1">
+          <span class="menu-icon">⚙</span>
+          <span>Mi perfil</span>
+          <span class="lock-icon">🔒</span>
+        </a>
+
+        <a routerLink="/" (click)="cerrarSesion()">
+          <span class="menu-icon">↪</span>
+          <span>Cerrar sesión</span>
+        </a>
+
+      </div>
+
+    </aside>
+
+
+    <main class="main-content">
+
+
+      <section class="welcome-section">
+
+        <div>
+          <span class="welcome-label">
+            PLATAFORMA DOCENTE
+          </span>
+
+          <h1>
+            ¡Bienvenido, {{ nombreProfesor }}!
+          </h1>
+
+          <p>
+            Selecciona el grado con el que deseas trabajar
+            para acceder a tus herramientas académicas.
+          </p>
+        </div>
+
+      </section>
+
+      <section class="institution-card">
+
+        <div class="institution-icon">
+          🎓
+        </div>
+
+        <div class="institution-info">
+          <h2>Colegio José María Obando</h2>
+
+          <p>
+            Un espacio para acompañar el aprendizaje,
+            fortalecer conocimientos y construir nuevas
+            oportunidades para nuestros estudiantes.
+          </p>
+
+          <span>
+            Aprender hoy, construir un mejor mañana
+          </span>
+        </div>
+
+      </section>
 
 
       <section class="grade-section">
@@ -57,4 +194,8 @@
         Comprometidos con la educación
       </footer>
 
-    </div>
+    </main>
+
+  </div>
+
+</div>
