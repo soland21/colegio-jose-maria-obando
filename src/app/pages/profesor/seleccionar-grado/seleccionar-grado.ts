@@ -1,6 +1,6 @@
 
 import { Component, inject, OnInit } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Router } from '@angular/router';
 import { ProfesorApiService } from '../../services/profesor-api.service';
 
 interface Grado {
@@ -18,7 +18,6 @@ interface UsuarioActual {
 @Component({
   selector: 'app-seleccionar-grado',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
   templateUrl: './seleccionar-grado.html',
   styleUrl: './seleccionar-grado.css'
 })

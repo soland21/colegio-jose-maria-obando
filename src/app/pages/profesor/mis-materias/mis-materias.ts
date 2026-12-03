@@ -3,8 +3,6 @@ import { Component } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import {
   Router,
-  RouterLink,
-  RouterLinkActive,
   ActivatedRoute
 } from '@angular/router';
 
@@ -46,11 +44,7 @@ interface Estudiante {
 @Component({
   selector: 'app-mis-materias',
   standalone: true,
-  imports: [
-    RouterLink,
-    RouterLinkActive,
-    DecimalPipe
-  ],
+  imports: [DecimalPipe],
   templateUrl: './mis-materias.html',
   styleUrl: './mis-materias.css'
 })

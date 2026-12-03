@@ -4,7 +4,7 @@ API Spring Boot para autenticación y gestión del módulo de profesor. El login
 
 ## Requisitos y ejecución
 
-Se requiere Java 17+, Maven 3.6.3+ y MySQL 8. Primero crea la base ejecutando `../db/schema.sql`. Configura `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `JWT_SECRET` (Base64 que decodifique a 32 bytes o más), luego ejecuta desde `backend/`:
+Se requiere Java 17+, Maven 3.6.3+ y MySQL 8. Primero crea la base ejecutando `../db/schema.sql`. Configura `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `PORT` y `JWT_SECRET` (Base64 que decodifique a 32 bytes o más), luego ejecuta desde `backend/`:
 
 ```sh
 mvn spring-boot:run
@@ -30,7 +30,7 @@ Desde `backend/`, `mvn test` ejecuta pruebas de integración HTTP con H2 en memo
 
 ## Contrato de login
 
-`POST http://localhost:8080/api/auth/login`
+`POST http://localhost:8081/api/auth/login`
 
 ```json
 {"documento":"1234567890","password":"..."}
