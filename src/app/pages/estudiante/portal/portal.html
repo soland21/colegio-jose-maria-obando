@@ -27,7 +27,6 @@
         <div><span class="eyebrow">ESPACIO ESTUDIANTIL</span><h1>{{ titulo }}</h1><p>{{ nombre }}, aquí encuentras la información académica de tus clases.</p></div>
         <div class="welcome-icon">{{ seccion === 'calificaciones' ? '📊' : seccion === 'anuncios' ? '📢' : seccion === 'calendario' ? '📅' : seccion === 'materias' ? '📚' : seccion === 'perfil' ? '👤' : '📝' }}</div>
       </section>
-      @if (errorCarga) {<div class="load-error" role="alert"><div><strong>No se pudieron cargar los datos</strong><p>{{ errorCarga }}</p></div><button type="button" (click)="cargarDatos()">Reintentar</button></div>}
 
       @if (seccion === 'tareas') {
         <section class="summary-grid">
@@ -37,13 +36,9 @@
         <section class="panel">
           <div class="panel-heading"><div><h2>Actividades de mis clases</h2><p>Revisa las instrucciones, la asignatura y la fecha límite.</p></div><label class="filter">Asignatura<select [value]="materiaFiltro" (change)="materiaFiltro = $any($event.target).value"><option>Todas</option>@for (materia of materias; track materia) {<option [value]="materia">{{ materia }}</option>}</select></label></div>
           @for (task of tareasVisibles; track task.id) {
-            <article class="list-card"><span class="item-icon">📝</span><div class="item-body"><span class="tag">{{ task.asignatura }} · {{ task.periodo || 'Actividad' }}</span><h3>{{ task.titulo }}</h3><p>{{ task.contenido }}</p><small>Docente: {{ task.nombreProfesor }} · Entrega: {{ formatearFecha(task.fechaEntrega) }}</small>@if (task.nombreArchivo) {<small class="attachment">📎 Material: {{ task.nombreArchivo }}</small>}</div><div class="item-action"><span class="status" [class.status-done]="entregaDe(task.id)">{{ entregaDe(task.id) ? entregaDe(task.id)?.estado : 'Pendiente' }}</span>@if (entregaDe(task.id); as delivery) {<small>Enviada {{ formatearFechaHora(delivery.fechaEntrega) }}</small>} @else {<button type="button" class="primary-link" (click)="abrirEntrega(task)">Ir a entregar</button>}</div></article>
+            <article class="list-card"><span class="item-icon">📝</span><div class="item-body"><span class="tag">{{ task.asignatura }} · {{ task.periodo || 'Actividad' }}</span><h3>{{ task.titulo }}</h3><p>{{ task.contenido }}</p><small>Docente: {{ task.nombreProfesor }} · Entrega: {{ formatearFecha(task.fechaEntrega) }}</small>@if (task.nombreArchivo) {<small class="attachment">📎 Material: {{ task.nombreArchivo }}</small>}</div><div class="item-action"><span class="status" [class.status-done]="entregaDe(task.id)">{{ entregaDe(task.id) ? entregaDe(task.id)?.estado : 'Pendiente' }}</span>@if (entregaDe(task.id); as delivery) {<small>Enviada {{ formatearFechaHora(delivery.fechaEntrega) }}</small>} @else {<a routerLink="/estudiante/inicio" fragment="tareasPendientes" class="primary-link">Ir a entregar</a>}</div></article>
           }
           @if (!tareasVisibles.length) {<div class="empty"><span>🎉</span><h3>Todavía no hay tareas publicadas</h3><p>Cuando tus docentes asignen una actividad aparecerá aquí.</p></div>}
-        </section>
-        <section class="panel task-notices"><div class="panel-heading"><div><h2>Anuncios de mis clases</h2><p>Información publicada por tus docentes.</p></div><span class="count">{{ anuncios.length }} {{ anuncios.length === 1 ? 'anuncio' : 'anuncios' }}</span></div>
-          @for (notice of anuncios; track notice.id) {<article class="list-card"><span class="item-icon notice-icon">📢</span><div class="item-body"><span class="tag">{{ notice.grado }}</span><h3>{{ notice.titulo }}</h3><p>{{ notice.mensaje }}</p><small>{{ notice.nombreProfesor }} · {{ formatearFechaHora(notice.fecha) }}</small></div></article>}
-          @if (!anuncios.length) {<div class="empty"><span>📭</span><h3>No hay anuncios para tus clases</h3><p>Los avisos de tus docentes aparecerán aquí.</p></div>}
         </section>
       }
 
@@ -84,21 +79,3 @@
     </main>
   </div>
 </div>
-
-@if (mostrandoFormularioEntrega && tareaSeleccionada) {
-  <div class="delivery-overlay" (click)="cerrarEntrega()">
-    <section class="delivery-dialog" role="dialog" aria-modal="true" aria-labelledby="portal-delivery-title" (click)="$event.stopPropagation()">
-      <button type="button" class="dialog-close" aria-label="Cerrar" (click)="cerrarEntrega()">×</button>
-      <span class="tag">ENTREGA DE ACTIVIDAD · {{ tareaSeleccionada.asignatura }}</span>
-      <h2 id="portal-delivery-title">{{ tareaSeleccionada.titulo }}</h2>
-      <p>{{ tareaSeleccionada.contenido }}</p>
-      <small>Docente: {{ tareaSeleccionada.nombreProfesor }} · Fecha límite: {{ formatearFecha(tareaSeleccionada.fechaEntrega) }}</small>
-      @if (tareaSeleccionada.nombreArchivo) {<small class="attachment">Material de apoyo: {{ tareaSeleccionada.nombreArchivo }}</small>}
-      <label class="upload-control" for="portal-task-file">Selecciona tu respuesta en PDF <small>Máximo 10 MB</small></label>
-      <input id="portal-task-file" type="file" accept=".pdf,application/pdf" (change)="seleccionarArchivo($event)">
-      @if (archivoSeleccionado) {<p class="selected-file">{{ nombreArchivo() }} · {{ tamanioArchivo() }}</p>}
-      @if (mensajeEntrega) {<p class="delivery-message" role="alert">{{ mensajeEntrega }}</p>}
-      <div class="dialog-actions"><button type="button" class="secondary-button" (click)="cerrarEntrega()">Cancelar</button><button type="button" class="primary-button" [disabled]="!archivoSeleccionado || enviandoEntrega" (click)="confirmarEntrega()">{{ enviandoEntrega ? 'Enviando…' : 'Enviar tarea' }}</button></div>
-    </section>
-  </div>
-}

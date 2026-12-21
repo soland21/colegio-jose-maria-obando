@@ -1,7 +1,6 @@
 package co.edu.jmo.estudiante;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -12,10 +11,8 @@ import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
-import java.nio.charset.StandardCharsets;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ContentDisposition;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -209,21 +206,13 @@ public class EstudianteController {
     private void validateFile(MultipartFile file) {
         if (file == null || file.isEmpty()) return;
         String filename = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
-        boolean hasPdfSignature;
-        try (InputStream input = file.getInputStream()) {
-            byte[] signature = input.readNBytes(5);
-            hasPdfSignature = signature.length == 5 && signature[0] == '%'
-                && signature[1] == 'P' && signature[2] == 'D' && signature[3] == 'F' && signature[4] == '-';
-        } catch (IOException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se pudo leer el archivo adjunto.", ex);
-        }
         if (file.getSize() > 10 * 1024 * 1024 ||
-            !filename.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf") || !hasPdfSignature)
+            (!MediaType.APPLICATION_PDF_VALUE.equalsIgnoreCase(file.getContentType()) && !filename.toLowerCase().endsWith(".pdf")))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El adjunto debe ser un PDF de máximo 10 MB.");
     }
 
     private void saveAttachment(long versionId, MultipartFile file) {
-        String original = safeFilename(file.getOriginalFilename());
+        String original = file.getOriginalFilename() == null ? "entrega.pdf" : file.getOriginalFilename();
         String key = "submission-" + UUID.randomUUID() + ".pdf";
         try {
             byte[] bytes = file.getBytes();
@@ -245,11 +234,8 @@ public class EstudianteController {
         return download("""
             SELECT a.storage_key,a.original_filename,a.mime_type FROM task_attachments a
             JOIN tasks t ON t.id=a.task_id JOIN classes c ON c.id=t.class_id
-            JOIN class_groups g ON g.id=c.class_group_id
-            JOIN academic_years y ON y.id=g.academic_year_id
-            JOIN enrollments e ON e.class_group_id=g.id
-            WHERE t.id=? AND e.student_id=? AND e.status='active'
-              AND g.is_active=TRUE AND y.is_active=TRUE AND c.is_active=TRUE AND t.status='published'
+            JOIN enrollments e ON e.class_group_id=c.class_group_id
+            WHERE t.id=? AND e.student_id=? AND e.status='active' AND t.status='published'
             ORDER BY a.id DESC LIMIT 1
             """, id, student);
     }
@@ -273,21 +259,11 @@ public class EstudianteController {
             Path path = storageRoot.resolve((String) file[0]).normalize();
             if (!path.startsWith(storageRoot)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró el archivo.");
             return ResponseEntity.ok().contentType(MediaType.parseMediaType((String) file[2]))
-                .header("Content-Disposition", ContentDisposition.inline()
-                    .filename(safeFilename((String) file[1]), StandardCharsets.UTF_8).build().toString())
+                .header("Content-Disposition", "inline; filename=\"" + ((String) file[1]).replace("\"", "") + "\"")
                 .body(Files.readAllBytes(path));
         } catch (IOException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "El archivo no está disponible.", ex);
         }
-    }
-
-    private static String safeFilename(String filename) {
-        if (filename == null || filename.isBlank()) return "entrega.pdf";
-        String normalized = filename.replace('\\', '/');
-        String basename = normalized.substring(normalized.lastIndexOf('/') + 1)
-            .replaceAll("[\\r\\n\\p{Cntrl}]", "").trim();
-        if (basename.isBlank()) return "entrega.pdf";
-        return basename.length() > 255 ? basename.substring(basename.length() - 255) : basename;
     }
 
     private static LocalDate date(ResultSet rs, int column) throws SQLException {

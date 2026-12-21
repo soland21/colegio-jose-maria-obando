@@ -65,7 +65,6 @@ export class MisMaterias {
 
   gradoSeleccionado = '';
   gradoNumero = 0;
-  grupoSeleccionado = '';
   clasesProfesor: ClaseProfesor[] = [];
   tareasProfesor: TareaApi[] = [];
   entregasProfesor: EntregaApi[] = [];
@@ -165,8 +164,7 @@ export class MisMaterias {
     }
 
     const clases = this.clasesProfesor.filter(clase =>
-      this.normalizarTexto(clase.grado) === this.normalizarTexto(this.gradoSeleccionado) &&
-      (!this.grupoSeleccionado || clase.grupo === this.grupoSeleccionado));
+      this.normalizarTexto(clase.grado) === this.normalizarTexto(this.gradoSeleccionado));
     const materiasUnicas = [...new Set(clases.map(clase => clase.asignatura.trim()))];
 
 
@@ -175,8 +173,7 @@ export class MisMaterias {
       const configuracion = this.configuracionMaterias[nombre];
       const clasesMateria = clases.filter(clase => clase.asignatura === nombre);
       const tareas = this.tareasProfesor.filter(tarea => tarea.asignatura === nombre &&
-        this.normalizarTexto(tarea.grado) === this.normalizarTexto(this.gradoSeleccionado) &&
-        (!this.grupoSeleccionado || tarea.grupo === this.grupoSeleccionado));
+        this.normalizarTexto(tarea.grado) === this.normalizarTexto(this.gradoSeleccionado));
       const promedios = clasesMateria.map(clase => clase.promedio).filter((value): value is number => value !== null);
 
       return {
@@ -210,17 +207,14 @@ export class MisMaterias {
 
   get totalEstudiantes(): number {
     const grupos = new Map(this.clasesProfesor
-      .filter(clase => this.normalizarTexto(clase.grado) === this.normalizarTexto(this.gradoSeleccionado) &&
-        (!this.grupoSeleccionado || clase.grupo === this.grupoSeleccionado))
+      .filter(clase => this.normalizarTexto(clase.grado) === this.normalizarTexto(this.gradoSeleccionado))
       .map(clase => [clase.nombreGrupo, clase.estudiantes] as const));
     return [...grupos.values()].reduce((total, cantidad) => total + cantidad, 0);
   }
 
   get totalTareas(): number {
 
-    return this.tareasProfesor.filter(tarea =>
-      this.normalizarTexto(tarea.grado) === this.normalizarTexto(this.gradoSeleccionado) &&
-      (!this.grupoSeleccionado || tarea.grupo === this.grupoSeleccionado)).length;
+    return this.tareasProfesor.filter(tarea => this.normalizarTexto(tarea.grado) === this.normalizarTexto(this.gradoSeleccionado)).length;
 
   }
 
@@ -284,7 +278,6 @@ export class MisMaterias {
     this.route.queryParams.subscribe(params => {
 
       let numeroGrado = Number(params['grado']);
-      let grupo = String(params['grupo'] || '').toUpperCase();
 
       if (!numeroGrado) {
 
@@ -297,7 +290,6 @@ export class MisMaterias {
             const grado = JSON.parse(gradoGuardado);
 
             numeroGrado = Number(grado.numero);
-            grupo ||= String(grado.grupo || '').toUpperCase();
 
           } catch {
 
@@ -312,7 +304,6 @@ export class MisMaterias {
       if (numeroGrado >= 6 && numeroGrado <= 11) {
 
         this.gradoNumero = numeroGrado;
-        this.grupoSeleccionado = ['A', 'B'].includes(grupo) ? grupo : '';
 
         this.gradoSeleccionado =
           this.obtenerNombreGrado(numeroGrado);
@@ -324,7 +315,6 @@ export class MisMaterias {
         console.log('Profesor:', this.nombreProfesor);
         console.log('Documento:', this.documentoProfesor);
         console.log('Grado seleccionado:', this.gradoSeleccionado);
-        console.log('Grupo seleccionado:', this.grupoSeleccionado);
         console.log('Materias asignadas:', this.materias);
         console.log('==================================');
 
@@ -332,7 +322,6 @@ export class MisMaterias {
 
         this.gradoNumero = 0;
         this.gradoSeleccionado = '';
-        this.grupoSeleccionado = '';
 
         this.router.navigate(['/profesor/inicio']);
 
@@ -343,13 +332,13 @@ export class MisMaterias {
   }
 
   private cargarDatosProfesor(): void {
-    this.profesorApi.clases(this.gradoSeleccionado, this.grupoSeleccionado).subscribe({
+    this.profesorApi.clases(this.gradoSeleccionado).subscribe({
       next: clases => {
         this.clasesProfesor = clases;
       },
       error: error => console.error('No se pudieron cargar las materias:', error)
     });
-    this.profesorApi.estudiantes(this.gradoSeleccionado, this.grupoSeleccionado).subscribe({
+    this.profesorApi.estudiantes(this.gradoSeleccionado).subscribe({
       next: estudiantes => this.estudiantes = estudiantes.map(estudiante => ({
         id: estudiante.id, nombre: estudiante.nombre, grado: estudiante.grado
       })),
@@ -408,8 +397,7 @@ export class MisMaterias {
       'gradoSeleccionado',
       JSON.stringify({
         numero: this.gradoNumero,
-        nombre: this.gradoSeleccionado,
-        grupo: this.grupoSeleccionado
+        nombre: this.gradoSeleccionado
       })
     );
 
@@ -417,7 +405,6 @@ export class MisMaterias {
 
       queryParams: {
         grado: this.gradoNumero,
-        grupo: this.grupoSeleccionado || undefined,
         materia: nombreMateria
       }
 

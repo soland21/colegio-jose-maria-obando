@@ -153,7 +153,7 @@
           </div>
 
           <span class="grade-count">
-            {{ grados.length }} grados disponibles
+            6 grados disponibles
           </span>
         </div>
 
@@ -187,53 +187,6 @@
         </div>
 
       </section>
-
-      @if (mostrarModalGrupo && gradoParaSeleccionar) {
-        <div class="group-modal-overlay" (click)="cerrarModalGrupo()">
-          <section
-            class="group-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="group-modal-title"
-            (click)="$event.stopPropagation()">
-            <button
-              type="button"
-              class="group-modal-close"
-              aria-label="Cerrar selección de grupo"
-              (click)="cerrarModalGrupo()">×</button>
-
-            <span class="group-modal-eyebrow">SELECCIÓN DE GRUPO</span>
-            <h2 id="group-modal-title">{{ gradoParaSeleccionar.nombre }}</h2>
-            <p>Elige el grupo con el que vas a trabajar.</p>
-
-            <div class="group-options">
-              @for (grupo of grupos; track grupo) {
-                <button
-                  type="button"
-                  class="group-option"
-                  [class.selected]="grupoSeleccionado === grupo"
-                  [attr.aria-pressed]="grupoSeleccionado === grupo"
-                  (click)="grupoSeleccionado = grupo">
-                  <span class="group-option-icon">{{ gradoParaSeleccionar.numero }}</span>
-                  <span>{{ gradoParaSeleccionar.nombre }} {{ grupo }}</span>
-                  @if (grupoSeleccionado === grupo) {
-                    <span class="group-option-check">✓</span>
-                  }
-                </button>
-              }
-            </div>
-
-            <div class="group-modal-actions">
-              <button type="button" class="group-cancel" (click)="cerrarModalGrupo()">Cancelar</button>
-              <button
-                type="button"
-                class="group-continue"
-                [disabled]="!grupoSeleccionado"
-                (click)="continuarConGrupo()">Continuar</button>
-            </div>
-          </section>
-        </div>
-      }
 
       <footer class="footer">
         Colegio José María Obando

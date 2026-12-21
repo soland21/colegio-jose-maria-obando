@@ -675,68 +675,6 @@
     color:#6d7972; 
     font-size:11px; 
 }
-
-.task-notices { margin-top: 18px; }
-.load-error { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:16px 0; padding:14px 16px; border:1px solid #e7b1a9; border-radius:10px; background:#fff4f1; color:#792b20; }
-.load-error p { margin:5px 0 0; font-size:12px; overflow-wrap:anywhere; }
-.load-error button { flex:none; padding:8px 12px; border:0; border-radius:7px; background:#8f3427; color:#fff; font:inherit; font-size:12px; cursor:pointer; }
-.notice-icon { background: #fff3d8; }
-.primary-link, .primary-button {
-  border: 0;
-  border-radius: 8px;
-  background: #087d46;
-  color: #fff;
-  padding: 10px 14px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.primary-link:hover, .primary-button:hover:not(:disabled) { background: #056538; }
-.primary-button:disabled { opacity: .55; cursor: not-allowed; }
-.delivery-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  padding: 18px;
-  background: #0b1b16a8;
-}
-.delivery-dialog {
-  position: relative;
-  width: min(600px, 100%);
-  max-height: min(90vh, 760px);
-  overflow: auto;
-  padding: 30px;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 20px 70px #00180d55;
-}
-.delivery-dialog h2 { margin: 14px 38px 8px 0; color: #17314a; font-size: 22px; }
-.delivery-dialog > p { color: #64716a; line-height: 1.6; }
-.delivery-dialog > small { display: block; margin: 7px 0; color: #68756e; }
-.dialog-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 50%;
-  background: #f0f4f1;
-  color: #234334;
-  font-size: 22px;
-  cursor: pointer;
-}
-.upload-control { display: block; margin: 20px 0 8px; color: #18324b; font-size: 13px; font-weight: 700; }
-.upload-control small { display: block; margin-top: 4px; color: #78847d; font-weight: 400; }
-.delivery-dialog input[type="file"] { width: 100%; padding: 12px; border: 1px dashed #9bb6a4; border-radius: 9px; background: #f6faf7; color: #42564a; }
-.selected-file { color: #087d46 !important; font-size: 12px; font-weight: 700; }
-.delivery-message { color: #a22c2c !important; font-size: 12px; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
-.secondary-button { padding: 10px 14px; border: 1px solid #d9e2dc; border-radius: 8px; background: #fff; color: #41534a; font: inherit; font-size: 12px; cursor: pointer; }
 footer 
 { 
     padding:23px 0 5px; 
