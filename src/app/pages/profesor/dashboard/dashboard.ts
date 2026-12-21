@@ -100,13 +100,38 @@ export class Dashboard {
       this.materiaSeleccionada =
         params.get('materia') || '';
 
+      const numeroGrado = Number(params.get('grado'));
+      const grupoParametro = String(params.get('grupo') || '').toUpperCase();
+      if (numeroGrado >= 6 && numeroGrado <= 11) {
+        this.gradoSeleccionado = this.nombreDeGrado(numeroGrado);
+        this.grupoSeleccionado = ['A', 'B'].includes(grupoParametro) ? grupoParametro : '';
+      } else {
+        const guardado = localStorage.getItem('gradoSeleccionado');
+        if (guardado) {
+          try {
+            const seleccion = JSON.parse(guardado) as { nombre?: string; grupo?: string };
+            this.gradoSeleccionado = seleccion.nombre || '';
+            const grupo = String(seleccion.grupo || '').toUpperCase();
+            this.grupoSeleccionado = ['A', 'B'].includes(grupo) ? grupo : '';
+          } catch {
+            this.gradoSeleccionado = '';
+            this.grupoSeleccionado = '';
+          }
+        }
+      }
+
+      this.cargarClasesAsignadas();
+
     });
 
 
 
     this.entregaService.entregas$.subscribe(entregas => this.entregasCambio = entregas);
     this.entregaService.tareas$.subscribe(tareas => this.tareasCambio = tareas);
-    this.profesorApi.clases().subscribe({
+  }
+
+  private cargarClasesAsignadas(): void {
+    this.profesorApi.clases(this.gradoSeleccionado || undefined, this.grupoSeleccionado || undefined).subscribe({
       next: clases => {
         this.clasesProfesor = clases;
         this.profesorApi.dashboard().subscribe({
@@ -117,7 +142,6 @@ export class Dashboard {
       },
       error: error => this.mostrarErrorApi(error)
     });
-
   }
 
 
@@ -127,6 +151,17 @@ export class Dashboard {
   profesorDocumento = '';
 
   clasesProfesor: ClaseProfesor[] = [];
+
+  gradoSeleccionado = '';
+
+  grupoSeleccionado = '';
+
+  private nombreDeGrado(numero: number): string {
+    const nombres: Record<number, string> = {
+      6: 'Sexto', 7: 'Séptimo', 8: 'Octavo', 9: 'Noveno', 10: 'Décimo', 11: 'Undécimo'
+    };
+    return nombres[numero] || '';
+  }
 
   private cargarDatosProfesor(): void {
     this.profesorApi.tareas().subscribe({
@@ -248,6 +283,8 @@ export class Dashboard {
         String(this.profesorDocumento).trim()
       )
 
+      .filter(tarea => this.clasesProfesor.some(clase => clase.id === tarea.claseId))
+
       // Filtrar por materia seleccionada.
 
       .filter(tarea => {
@@ -314,7 +351,12 @@ export class Dashboard {
 
   get entregasRecibidas(): Entrega[] {
 
+    const tareasDelGrupo = new Set(this.tareasCambio
+      .filter(tarea => this.clasesProfesor.some(clase => clase.id === tarea.claseId))
+      .map(tarea => String(tarea.id)));
     const entregas = this.entregasCambio.filter(entrega =>
+
+      tareasDelGrupo.has(String(entrega.tareaId)) &&
 
       String(entrega.profesorDocumento).trim() ===
       String(this.profesorDocumento).trim()
@@ -525,11 +567,20 @@ export class Dashboard {
 
   gradosDisponibles: string[] = [];
 
+  grupoTareaSeleccionado = '';
+
+  gruposDisponibles: string[] = [];
+
   archivoTareaSeleccionado: File | null = null;
 
-  readonly periodosAcademicos = PERIODOS_ACADEMICOS;
+  periodoTareaSeleccionado: PeriodoAcademico | '' = '';
 
-  periodoTareaSeleccionado: PeriodoAcademico = 'Primer periodo';
+  get periodosDisponibles(): PeriodoAcademico[] {
+    return PERIODOS_ACADEMICOS.filter(periodo => this.clasesProfesor.some(clase =>
+      this.normalizarTexto(clase.asignatura) === this.normalizarTexto(this.materiaTareaSeleccionada) &&
+      this.normalizarTexto(clase.grado) === this.normalizarTexto(this.gradoTareaSeleccionado) &&
+      clase.grupo === this.grupoTareaSeleccionado && clase.periodo === periodo));
+  }
 
 
 
@@ -545,12 +596,22 @@ export class Dashboard {
 
     this.fechaEntregaTareaModal = '';
 
-    this.periodoTareaSeleccionado = 'Primer periodo';
+    this.periodoTareaSeleccionado = '';
 
     this.materiaTareaSeleccionada =
       this.materiaSeleccionada || this.materias[0] || '';
 
     this.actualizarGradosDisponibles();
+
+    if (this.gradosDisponibles.includes(this.gradoSeleccionado)) {
+      this.gradoTareaSeleccionado = this.gradoSeleccionado;
+      this.actualizarGruposDisponibles();
+    }
+
+    if (this.gruposDisponibles.includes(this.grupoSeleccionado)) {
+      this.grupoTareaSeleccionado = this.grupoSeleccionado;
+      this.actualizarPeriodosDisponibles();
+    }
 
     this.mostrarModalTarea = true;
 
@@ -606,7 +667,7 @@ export class Dashboard {
 
     this.materiaTareaSeleccionada = tarea.asignatura;
 
-    // Cargar los grados disponibles para esa materia.
+    // Cargar los grados, grupos y periodos que sí tiene asignados el profesor.
 
     this.actualizarGradosDisponibles();
 
@@ -620,10 +681,20 @@ export class Dashboard {
 
     }
 
+    this.actualizarGruposDisponibles();
+
+    const claseOriginal = this.clasesProfesor.find(clase => clase.id === tarea.claseId);
+    if (claseOriginal && this.gruposDisponibles.includes(claseOriginal.grupo)) {
+      this.grupoTareaSeleccionado = claseOriginal.grupo;
+    }
+
+    this.actualizarPeriodosDisponibles();
+
     // Recuperar el periodo original.
 
-    this.periodoTareaSeleccionado =
-      tarea.periodo || 'Primer periodo';
+    this.periodoTareaSeleccionado = this.periodosDisponibles.includes(tarea.periodo as PeriodoAcademico)
+      ? tarea.periodo as PeriodoAcademico
+      : this.periodoTareaSeleccionado;
 
     // Abrir el modal.
 
@@ -645,6 +716,12 @@ export class Dashboard {
     this.gradoTareaSeleccionado = '';
 
     this.gradosDisponibles = [];
+
+    this.grupoTareaSeleccionado = '';
+
+    this.gruposDisponibles = [];
+
+    this.periodoTareaSeleccionado = '';
 
   }
 
@@ -668,6 +745,8 @@ export class Dashboard {
 
       this.gradoTareaSeleccionado = '';
 
+      this.actualizarGruposDisponibles();
+
       return;
 
     }
@@ -678,6 +757,30 @@ export class Dashboard {
 
     this.gradoTareaSeleccionado =
       this.gradosDisponibles[0] || '';
+
+    this.actualizarGruposDisponibles();
+
+  }
+
+  actualizarGruposDisponibles(): void {
+    this.gruposDisponibles = [...new Set(this.clasesProfesor
+      .filter(clase =>
+        this.normalizarTexto(clase.asignatura) === this.normalizarTexto(this.materiaTareaSeleccionada) &&
+        this.normalizarTexto(clase.grado) === this.normalizarTexto(this.gradoTareaSeleccionado))
+      .map(clase => clase.grupo))].sort();
+
+    if (!this.gruposDisponibles.includes(this.grupoTareaSeleccionado)) {
+      this.grupoTareaSeleccionado = this.gruposDisponibles[0] || '';
+    }
+
+    this.actualizarPeriodosDisponibles();
+  }
+
+  actualizarPeriodosDisponibles(): void {
+    const periodos = this.periodosDisponibles;
+    if (!periodos.includes(this.periodoTareaSeleccionado as PeriodoAcademico)) {
+      this.periodoTareaSeleccionado = periodos[0] || '';
+    }
 
   }
 
@@ -734,8 +837,8 @@ export class Dashboard {
 
 
   publicarTarea(titulo: string, contenido: string, fechaEntrega: string): void {
-    if (!titulo.trim() || !contenido.trim() || !fechaEntrega || !this.materiaTareaSeleccionada || !this.gradoTareaSeleccionado || !this.periodoTareaSeleccionado) {
-      alert('Completa el título, las instrucciones, la materia, el grado, la fecha y el periodo.');
+    if (!titulo.trim() || !contenido.trim() || !fechaEntrega || !this.materiaTareaSeleccionada || !this.gradoTareaSeleccionado || !this.grupoTareaSeleccionado || !this.periodoTareaSeleccionado) {
+      alert('Completa los datos y elige una clase asignada, con materia, grado, grupo y periodo.');
       return;
     }
     this.guardarTareaEnApi(titulo, contenido, fechaEntrega);
@@ -745,16 +848,14 @@ export class Dashboard {
     const clase = this.clasesProfesor.find(item =>
       this.normalizarTexto(item.asignatura) === this.normalizarTexto(this.materiaTareaSeleccionada) &&
       this.normalizarTexto(item.grado) === this.normalizarTexto(this.gradoTareaSeleccionado) &&
+      item.grupo === this.grupoTareaSeleccionado &&
       item.periodo === this.periodoTareaSeleccionado);
     if (!clase) {
-      alert('No se encontró una clase asignada para esa materia, grado y periodo.');
+      alert('No tienes una clase asignada para esa materia, grado, grupo y periodo.');
       return;
     }
-    const tareaActual = this.tareaEditandoId
-      ? this.tareasCambio.find(item => item.id === this.tareaEditandoId)
-      : undefined;
     const datos = {
-      claseId: tareaActual?.claseId || clase.id,
+      claseId: clase.id,
       titulo: titulo.trim(), contenido: contenido.trim(), asignatura: clase.asignatura,
       grado: clase.grado, fechaEntrega, periodo: this.periodoTareaSeleccionado,
       permitirEntregasTardias: false, permitirReentregas: false

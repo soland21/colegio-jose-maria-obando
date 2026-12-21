@@ -688,3 +688,145 @@
   }
 
 }
+
+.group-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(9, 27, 18, 0.58);
+  backdrop-filter: blur(4px);
+}
+
+.group-modal {
+  position: relative;
+  width: min(100%, 440px);
+  padding: 32px;
+  border-radius: 20px;
+  background: #fff;
+  color: #18324b;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+}
+
+.group-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #f0f4f1;
+  color: #42534a;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.group-modal-eyebrow {
+  color: #18804b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.group-modal h2 {
+  margin: 8px 0 5px;
+  color: #105c37;
+  font-size: 26px;
+}
+
+.group-modal > p {
+  margin: 0 0 22px;
+  color: #68766e;
+  font-size: 14px;
+}
+
+.group-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.group-option {
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #dce5de;
+  border-radius: 12px;
+  background: #fff;
+  color: #34443b;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.group-option.selected {
+  border-color: #18804b;
+  background: #e9f4ed;
+  color: #105c37;
+  box-shadow: 0 0 0 2px rgba(24, 128, 75, 0.12);
+}
+
+.group-option-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 11px;
+  background: #eef5f0;
+  color: #18804b;
+}
+
+.group-option-check {
+  margin-left: auto;
+  color: #18804b;
+}
+
+.group-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.group-cancel,
+.group-continue {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.group-cancel {
+  background: #f0f4f1;
+  color: #42534a;
+}
+
+.group-continue {
+  background: #087447;
+  color: #fff;
+}
+
+.group-continue:disabled {
+  background: #aebbb2;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .group-modal {
+    padding: 26px 20px 20px;
+  }
+
+  .group-options {
+    grid-template-columns: 1fr;
+  }
+}

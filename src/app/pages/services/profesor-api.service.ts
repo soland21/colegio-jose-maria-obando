@@ -79,13 +79,18 @@ export class ProfesorApiService {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_ORIGIN}/api/profesor`;
 
-  clases(grado?: string): Observable<ClaseProfesor[]> {
-    const query = grado ? `?grado=${encodeURIComponent(grado)}` : '';
+  clases(grado?: string, grupo?: string): Observable<ClaseProfesor[]> {
+    const params = new URLSearchParams();
+    if (grado) params.set('grado', grado);
+    if (grupo) params.set('grupo', grupo);
+    const query = params.size ? `?${params.toString()}` : '';
     return this.http.get<ClaseProfesor[]>(`${this.base}/clases${query}`);
   }
 
-  estudiantes(grado: string): Observable<EstudianteProfesor[]> {
-    return this.http.get<EstudianteProfesor[]>(`${this.base}/estudiantes?grado=${encodeURIComponent(grado)}`);
+  estudiantes(grado: string, grupo?: string): Observable<EstudianteProfesor[]> {
+    const params = new URLSearchParams({ grado });
+    if (grupo) params.set('grupo', grupo);
+    return this.http.get<EstudianteProfesor[]>(`${this.base}/estudiantes?${params.toString()}`);
   }
 
   dashboard(): Observable<{ clases: number; estudiantes: number; tareasPublicadas: number; entregasPendientes: number }> {

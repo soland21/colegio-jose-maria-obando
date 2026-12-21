@@ -117,6 +117,10 @@
             actividades y seguimiento académico.
           </p>
 
+          @if (gradoSeleccionado) {
+            <span class="class-context">{{ gradoSeleccionado }} {{ grupoSeleccionado }}</span>
+          }
+
         </div>
 
         <div class="subject-selector">
@@ -742,7 +746,7 @@
                 #gradoTarea
                 id="gradoTarea"
                 [value]="gradoTareaSeleccionado"
-                (change)="gradoTareaSeleccionado = gradoTarea.value">
+                (change)="gradoTareaSeleccionado = gradoTarea.value; actualizarGruposDisponibles()">
 
                 @for (grado of gradosDisponibles; track grado) {
 
@@ -750,6 +754,27 @@
                     {{ grado }}
                   </option>
 
+                }
+
+              </select>
+
+            </div>
+
+            <div class="task-form-group">
+
+              <label for="grupoTarea">
+                Grupo <span>*</span>
+              </label>
+
+              <select
+                #grupoTarea
+                id="grupoTarea"
+                [value]="grupoTareaSeleccionado"
+                [disabled]="!gruposDisponibles.length"
+                (change)="grupoTareaSeleccionado = grupoTarea.value; actualizarPeriodosDisponibles()">
+
+                @for (grupo of gruposDisponibles; track grupo) {
+                  <option [value]="grupo">{{ grupo }}</option>
                 }
 
               </select>
@@ -769,14 +794,19 @@
               #periodoTarea
               id="periodoTarea"
               [value]="periodoTareaSeleccionado"
+              [disabled]="!periodosDisponibles.length"
               (change)="periodoTareaSeleccionado = $any(periodoTarea.value)">
 
-              @for (periodo of periodosAcademicos; track periodo) {
+              @for (periodo of periodosDisponibles; track periodo) {
 
                 <option [value]="periodo">
                   {{ periodo }}
                 </option>
 
+              }
+
+              @if (!periodosDisponibles.length) {
+                <option value="">No hay periodos con clase asignada</option>
               }
 
             </select>
@@ -878,6 +908,12 @@
                 {{ gradoTareaSeleccionado || 'Selecciona un grado' }}
               </strong>
 
+              , grupo
+
+              <strong>
+                {{ grupoTareaSeleccionado || 'sin seleccionar' }}
+              </strong>
+
               en la materia
 
               <strong>
@@ -908,6 +944,7 @@
           <button
             type="button"
             class="task-submit-button"
+            [disabled]="!periodosDisponibles.length"
             (click)="publicarTarea(
               tituloTarea.value,
               contenidoTarea.value,

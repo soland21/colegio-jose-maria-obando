@@ -4,13 +4,13 @@ API Spring Boot para autenticación y gestión de los módulos de profesor y est
 
 ## Requisitos y ejecución
 
-Se requiere Java 17+, Maven 3.6.3+ y MySQL 8. Primero crea la base ejecutando `../db/schema.sql`. Configura `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `JWT_SECRET` (Base64 que decodifique a 32 bytes o más), luego ejecuta desde `backend/`:
+Se requiere Java 17+, Maven 3.6.3+ y MySQL 8. Primero crea la base ejecutando `../db/schema.sql`. Copia `.env.local.example` como `.env.local`, completa `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `JWT_SECRET` (Base64 que decodifique a 32 bytes o más). Spring Boot carga automáticamente ese archivo cuando ejecutas el comando desde `backend/`:
 
 ```sh
 mvn spring-boot:run
 ```
 
-Genera un secreto local con `openssl rand -base64 32`. Crea las cuentas mediante un proceso administrativo que aplique BCrypt y guarde el hash en `users.password_hash`; este MVP no incluye registro ni contraseñas predeterminadas.
+Genera un secreto local con `openssl rand -base64 32`. No subas `.env.local` al repositorio. Crea las cuentas mediante un proceso administrativo que aplique BCrypt y guarde el hash en `users.password_hash`; este MVP no incluye registro ni contraseñas predeterminadas.
 
 ## API del profesor
 
@@ -34,7 +34,7 @@ Desde `backend/`, `mvn test` ejecuta pruebas de integración HTTP con H2 en memo
 
 ## Contrato de login
 
-`POST http://localhost:8080/api/auth/login`
+`POST http://localhost:8081/api/auth/login` (o el puerto definido en `PORT`)
 
 ```json
 {"documento":"1234567890","password":"..."}

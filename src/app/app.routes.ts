@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 
 import { Login } from './pages/login/login';
 import { RecuperarPassword } from './pages/recuperar-password/recuperar-password';
+import { NuevaContrasena } from './pages/nueva-contrasena/nueva-contrasena';
 
 import { Dashboard } from './pages/estudiante/dashboard/dashboard';
 import { Dashboard as DashboardProfesor } from './pages/profesor/dashboard/dashboard';
@@ -16,6 +17,11 @@ import { PortalEstudiante } from './pages/estudiante/portal/portal';
 import { authGuard, roleGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
+
+  {
+    path: 'nueva-contrasena',
+    component: NuevaContrasena
+  },
 
   {
     path: '',
