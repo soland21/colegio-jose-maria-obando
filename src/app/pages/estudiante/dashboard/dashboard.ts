@@ -1,6 +1,7 @@
 
 import {
   Component,
+  ChangeDetectorRef,
   inject,
   OnInit
 } from '@angular/core';
@@ -49,6 +50,7 @@ export class Dashboard implements OnInit {
 
 
   private estudianteApi = inject(EstudianteApiService);
+  private cdr = inject(ChangeDetectorRef);
 
   nombreEstudiante = 'Estudiante';
 
@@ -157,10 +159,12 @@ export class Dashboard implements OnInit {
           estado: tarea.estadoEntrega ? 'Entregada' : 'Pendiente'
         }));
         this.actualizarEstadoTareas();
+        this.cdr.markForCheck();
       },
       error: error => {
         console.error('No se pudieron cargar las tareas del estudiante:', error);
         this.tareas = [];
+        this.cdr.markForCheck();
       }
     });
   }
@@ -224,11 +228,13 @@ export class Dashboard implements OnInit {
           periodo: entrega.periodo as Entrega['periodo']
         }));
         this.actualizarEstadoTareas();
+        this.cdr.markForCheck();
       },
       error: error => {
         console.error('No se pudieron cargar las entregas del estudiante:', error);
         this.entregasEstudiante = [];
         this.actualizarEstadoTareas();
+        this.cdr.markForCheck();
       }
     });
   }
@@ -283,13 +289,17 @@ export class Dashboard implements OnInit {
 
   cargarAnunciosEstudiante(): void {
     this.estudianteApi.anuncios().subscribe({
-      next: (items: AnuncioEstudianteApi[]) => this.anuncios = items.map(anuncio => ({
-        id: anuncio.id, titulo: anuncio.titulo, mensaje: anuncio.mensaje, grado: anuncio.grado,
-        profesorDocumento: '', nombreProfesor: anuncio.nombreProfesor, fecha: anuncio.fecha
-      })),
+      next: (items: AnuncioEstudianteApi[]) => {
+        this.anuncios = items.map(anuncio => ({
+          id: anuncio.id, titulo: anuncio.titulo, mensaje: anuncio.mensaje, grado: anuncio.grado,
+          profesorDocumento: '', nombreProfesor: anuncio.nombreProfesor, fecha: anuncio.fecha
+        }));
+        this.cdr.markForCheck();
+      },
       error: error => {
         console.error('No se pudieron cargar los anuncios del estudiante:', error);
         this.anuncios = [];
+        this.cdr.markForCheck();
       }
     });
   }
@@ -466,10 +476,16 @@ export class Dashboard implements OnInit {
         this.cargarEntregasEstudiante();
         this.cargarTareasEstudiante();
         this.cerrarFormularioEntrega();
+        this.cdr.markForCheck();
       },
       error: error => {
         console.error('Error al registrar la entrega:', error);
-        this.mensajeEntrega = error?.error?.detail || error?.error?.message || 'Ocurrió un error al registrar la entrega.';
+        const body = error?.error;
+        this.mensajeEntrega = (typeof body === 'string' && body.trim() ? body : null)
+          || body?.detail || body?.message || body?.title
+          || (error?.status ? `No se pudo registrar la entrega (HTTP ${error.status}).` : error?.message)
+          || 'No se pudo registrar la entrega. Verifica el archivo e inténtalo de nuevo.';
+        this.cdr.markForCheck();
       }
     });
 

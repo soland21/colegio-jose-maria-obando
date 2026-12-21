@@ -123,10 +123,10 @@
             <span class="grade-icon">🎓</span>
 
             <div class="grade-information">
-              <span>Grado asignado</span>
+                <span>Grado y grupo asignados</span>
 
               <strong>
-                {{ gradoSeleccionado || 'Sin seleccionar' }}
+                  {{ gradoSeleccionado || 'Sin seleccionar' }} {{ grupoSeleccionado }}
               </strong>
             </div>
 
@@ -241,7 +241,7 @@
           <div>
             <h2>Mis materias</h2>
             <p>
-              Asignaturas que tienes a cargo en {{ gradoSeleccionado }}.
+              Asignaturas que tienes a cargo en {{ gradoSeleccionado }} {{ grupoSeleccionado }}.
             </p>
           </div>
 
@@ -403,8 +403,8 @@
         <div class="section-header">
 
           <div>
-            <h2>Estudiantes del grado</h2>
-            <p>Listado de estudiantes de {{ gradoSeleccionado }}.</p>
+            <h2>Estudiantes del grupo</h2>
+            <p>Listado de estudiantes de {{ gradoSeleccionado }} {{ grupoSeleccionado }}.</p>
           </div>
 
           <span class="section-badge">

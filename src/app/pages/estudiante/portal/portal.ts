@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AnuncioPublicado, Entrega, TareaPublicada } from '../../services/entrega.service';
@@ -25,11 +25,17 @@ export class PortalEstudiante implements OnInit, OnDestroy {
   anuncios: AnuncioPublicado[] = [];
   clases: ClaseEstudianteApi[] = [];
   materiaFiltro = 'Todas';
+  mostrandoFormularioEntrega = false;
+  tareaSeleccionada: TareaPublicada | null = null;
+  archivoSeleccionado: File | null = null;
+  mensajeEntrega = '';
+  enviandoEntrega = false;
+  errorCarga = '';
   mes = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   readonly meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   private readonly subscription = new Subscription();
 
-  constructor(private readonly route: ActivatedRoute, private readonly router: Router, private readonly api: EstudianteApiService) {}
+  constructor(private readonly route: ActivatedRoute, private readonly router: Router, private readonly api: EstudianteApiService, private readonly cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     const user = this.readUser();
@@ -51,36 +57,54 @@ export class PortalEstudiante implements OnInit, OnDestroy {
     catch { return {}; }
   }
 
-  private cargarDatos(): void {
-    this.api.clases().subscribe({ next: clases => this.clases = clases, error: () => this.clases = [] });
+  cargarDatos(): void {
+    this.errorCarga = '';
+    this.api.clases().subscribe({ next: clases => { this.clases = clases; this.cdr.markForCheck(); }, error: error => this.registrarErrorCarga('asignaturas', error) });
     this.api.tareas().subscribe({
-      next: tareas => this.tareas = tareas.map(task => ({
-        id: String(task.id), claseId: task.claseId, titulo: task.titulo, contenido: task.contenido,
-        asignatura: task.asignatura, grado: task.grado, fechaEntrega: task.fechaEntrega,
-        profesorDocumento: '', nombreProfesor: task.nombreProfesor, nombreArchivo: task.nombreArchivo,
-        fechaPublicacion: task.fechaPublicacion, periodo: task.periodo as TareaPublicada['periodo']
-      })),
-      error: () => this.tareas = []
+      next: tareas => {
+        this.tareas = tareas.map(task => ({
+          id: String(task.id), claseId: task.claseId, titulo: task.titulo, contenido: task.contenido,
+          asignatura: task.asignatura, grado: task.grado, fechaEntrega: task.fechaEntrega,
+          profesorDocumento: '', nombreProfesor: task.nombreProfesor, nombreArchivo: task.nombreArchivo,
+          fechaPublicacion: task.fechaPublicacion, periodo: task.periodo as TareaPublicada['periodo']
+        }));
+        this.cdr.markForCheck();
+      },
+      error: error => this.registrarErrorCarga('tareas', error)
     });
     this.api.entregas().subscribe({
-      next: entregas => this.entregas = entregas.map(delivery => ({
-        id: String(delivery.id), tareaId: String(delivery.tareaId), titulo: delivery.titulo,
-        asignatura: delivery.asignatura, fechaTarea: '', nombreEstudiante: this.nombre,
-        documentoEstudiante: this.documento, grado: delivery.grado, profesorDocumento: '',
-        nombreArchivo: delivery.nombreArchivo, fechaEntrega: delivery.fechaEntrega,
-        estado: delivery.estado === 'Revisada' ? 'Revisada' : 'Pendiente de revisión',
-        calificacion: delivery.calificacion, retroalimentacion: delivery.retroalimentacion || '',
-        periodo: delivery.periodo as Entrega['periodo']
-      })),
-      error: () => this.entregas = []
+      next: entregas => {
+        this.entregas = entregas.map(delivery => ({
+          id: String(delivery.id), tareaId: String(delivery.tareaId), titulo: delivery.titulo,
+          asignatura: delivery.asignatura, fechaTarea: '', nombreEstudiante: this.nombre,
+          documentoEstudiante: this.documento, grado: delivery.grado, profesorDocumento: '',
+          nombreArchivo: delivery.nombreArchivo, fechaEntrega: delivery.fechaEntrega,
+          estado: delivery.estado === 'Revisada' ? 'Revisada' : 'Pendiente de revisión',
+          calificacion: delivery.calificacion, retroalimentacion: delivery.retroalimentacion || '',
+          periodo: delivery.periodo as Entrega['periodo']
+        }));
+        this.cdr.markForCheck();
+      },
+      error: error => this.registrarErrorCarga('entregas', error)
     });
     this.api.anuncios().subscribe({
-      next: notices => this.anuncios = notices.map((notice: AnuncioEstudianteApi) => ({
-        id: String(notice.id), titulo: notice.titulo, mensaje: notice.mensaje, grado: notice.grado,
-        profesorDocumento: '', nombreProfesor: notice.nombreProfesor, fecha: notice.fecha
-      })),
-      error: () => this.anuncios = []
+      next: notices => {
+        this.anuncios = notices.map((notice: AnuncioEstudianteApi) => ({
+          id: String(notice.id), titulo: notice.titulo, mensaje: notice.mensaje, grado: notice.grado,
+          profesorDocumento: '', nombreProfesor: notice.nombreProfesor, fecha: notice.fecha
+        }));
+        this.cdr.markForCheck();
+      },
+      error: error => this.registrarErrorCarga('anuncios', error)
     });
+  }
+
+  private registrarErrorCarga(seccion: string, error: { status?: number; message?: string; error?: { message?: string } }): void {
+    const detalle = error.error?.message || error.message || 'No se pudo conectar con el servidor.';
+    const codigo = error.status ? `HTTP ${error.status}` : 'sin respuesta del servidor';
+    this.errorCarga = `No se pudieron cargar ${seccion} (${codigo}): ${detalle}`;
+    console.error(this.errorCarga, error);
+    this.cdr.markForCheck();
   }
 
   get titulo(): string {
@@ -109,6 +133,75 @@ export class PortalEstudiante implements OnInit, OnDestroy {
       docente: this.clases.find(clase => clase.asignatura === nombre)?.nombreProfesor || 'Por confirmar',
       tareas: this.tareas.filter(task => task.asignatura === nombre).length
     }));
+  }
+
+  abrirEntrega(task: TareaPublicada): void {
+    if (this.entregaDe(task.id)) return;
+    this.tareaSeleccionada = task;
+    this.archivoSeleccionado = null;
+    this.mensajeEntrega = '';
+    this.mostrandoFormularioEntrega = true;
+  }
+
+  seleccionarArchivo(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    this.archivoSeleccionado = null;
+    this.mensajeEntrega = '';
+    if (!file) return;
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      this.mensajeEntrega = 'Solo se permiten archivos PDF.';
+      input.value = '';
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      this.mensajeEntrega = 'El archivo supera el tamaño máximo de 10 MB.';
+      input.value = '';
+      return;
+    }
+    this.archivoSeleccionado = file;
+  }
+
+  confirmarEntrega(): void {
+    if (!this.tareaSeleccionada || !this.archivoSeleccionado || this.enviandoEntrega) return;
+    this.enviandoEntrega = true;
+    this.mensajeEntrega = '';
+    this.api.entregar(Number(this.tareaSeleccionada.id), this.archivoSeleccionado).subscribe({
+      next: () => {
+        this.enviandoEntrega = false;
+        this.cerrarEntrega();
+        this.cargarDatos();
+        this.cdr.markForCheck();
+      },
+      error: error => {
+        this.enviandoEntrega = false;
+        this.mensajeEntrega = this.mensajeErrorEntrega(error);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private mensajeErrorEntrega(error: any): string {
+    const body = error?.error;
+    if (typeof body === 'string' && body.trim()) return body;
+    return body?.detail || body?.message || body?.title
+      || (error?.status ? `No se pudo registrar la entrega (HTTP ${error.status}).` : error?.message)
+      || 'No se pudo registrar la entrega. Verifica el archivo e inténtalo de nuevo.';
+  }
+
+  cerrarEntrega(): void {
+    this.mostrandoFormularioEntrega = false;
+    this.tareaSeleccionada = null;
+    this.archivoSeleccionado = null;
+    this.mensajeEntrega = '';
+    this.enviandoEntrega = false;
+    this.cdr.markForCheck();
+  }
+
+  nombreArchivo(): string { return this.archivoSeleccionado?.name || ''; }
+
+  tamanioArchivo(): string {
+    return this.archivoSeleccionado ? `${(this.archivoSeleccionado.size / (1024 * 1024)).toFixed(2)} MB` : '';
   }
 
   entregaDe(id: string): Entrega | undefined { return this.entregas.find(delivery => delivery.tareaId === id); }

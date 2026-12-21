@@ -44,7 +44,7 @@ describe('Login', () => {
     component.formulario.setValue({ documento: '1234567890', password: 'ClaveTemporal123!' });
     component.iniciarSesion();
 
-    const request = http.expectOne('http://localhost:8080/api/auth/login');
+    const request = http.expectOne('http://localhost:8081/api/auth/login');
     expect(request.request.method).toBe('POST');
     request.flush({
       accessToken,
@@ -62,7 +62,7 @@ describe('Login', () => {
     component.formulario.setValue({ documento: '1234567890', password: 'incorrecta' });
     component.iniciarSesion();
 
-    http.expectOne('http://localhost:8080/api/auth/login').flush(
+    http.expectOne('http://localhost:8081/api/auth/login').flush(
       { message: 'Documento o contraseña incorrectos.' },
       { status: 401, statusText: 'Unauthorized' },
     );

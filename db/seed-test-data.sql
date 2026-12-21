@@ -4,6 +4,7 @@
 -- Estudiante A (ya creado): 1000000001 / contraseña Estudiante2026!
 -- Estudiante B: documento 1000000002 / contraseña Estudiante2026!
 USE colegio_jose_maria_obando;
+SET NAMES utf8mb4;
 START TRANSACTION;
 
 -- Cuentas dedicadas a pruebas; no se cambian las cuentas existentes.
@@ -50,13 +51,23 @@ WHERE NOT EXISTS (
   WHERE existing.academic_year_id = y.id AND existing.name = p.name
 );
 
--- Dos grupos del mismo grado permiten comprobar que no se cruzan tareas.
+-- Grados de Sexto a Undécimo, cada uno con grupos A y B.
 INSERT INTO class_groups (academic_year_id, grade_level, group_name, display_name, is_active)
 SELECT y.id, g.grade_level, g.group_name, g.display_name, TRUE
 FROM academic_years y
 JOIN (
   SELECT 'Sexto' AS grade_level, 'A' AS group_name, 'Sexto A - Pruebas' AS display_name
   UNION ALL SELECT 'Sexto', 'B', 'Sexto B - Pruebas'
+  UNION ALL SELECT 'Séptimo', 'A', 'Séptimo A - Pruebas'
+  UNION ALL SELECT 'Séptimo', 'B', 'Séptimo B - Pruebas'
+  UNION ALL SELECT 'Octavo', 'A', 'Octavo A - Pruebas'
+  UNION ALL SELECT 'Octavo', 'B', 'Octavo B - Pruebas'
+  UNION ALL SELECT 'Noveno', 'A', 'Noveno A - Pruebas'
+  UNION ALL SELECT 'Noveno', 'B', 'Noveno B - Pruebas'
+  UNION ALL SELECT 'Décimo', 'A', 'Décimo A - Pruebas'
+  UNION ALL SELECT 'Décimo', 'B', 'Décimo B - Pruebas'
+  UNION ALL SELECT 'Undécimo', 'A', 'Undécimo A - Pruebas'
+  UNION ALL SELECT 'Undécimo', 'B', 'Undécimo B - Pruebas'
 ) g ON y.name = '2026'
 WHERE NOT EXISTS (
   SELECT 1 FROM class_groups existing
@@ -68,27 +79,29 @@ INSERT INTO subjects (name, is_active)
 SELECT 'Matemáticas', TRUE
 WHERE NOT EXISTS (SELECT 1 FROM subjects WHERE name = 'Matemáticas');
 
--- Una clase de Matemáticas por grupo, en el mismo periodo.
+-- Una clase de Matemáticas por grupo y por cada periodo académico.
 INSERT INTO classes (class_group_id, subject_id, academic_period_id, is_active)
 SELECT g.id, s.id, p.id, TRUE
 FROM class_groups g
 JOIN academic_years y ON y.id = g.academic_year_id AND y.name = '2026'
 JOIN subjects s ON s.name = 'Matemáticas'
-JOIN academic_periods p ON p.academic_year_id = y.id AND p.name = 'Cuarto periodo'
-WHERE g.grade_level = 'Sexto' AND g.group_name IN ('A', 'B')
+JOIN academic_periods p ON p.academic_year_id = y.id
+WHERE g.grade_level IN ('Sexto', 'Séptimo', 'Octavo', 'Noveno', 'Décimo', 'Undécimo')
+  AND g.group_name IN ('A', 'B')
   AND NOT EXISTS (
     SELECT 1 FROM classes existing
     WHERE existing.class_group_id = g.id AND existing.subject_id = s.id
       AND existing.academic_period_id = p.id
   );
 
--- El docente de demostración queda asignado a las dos clases de Sexto.
+-- El docente de demostración queda asignado a todos los grados de prueba.
 INSERT INTO class_teachers (class_id, teacher_id)
 SELECT c.id, tp.user_id
 FROM classes c
 JOIN class_groups g ON g.id = c.class_group_id
 JOIN teacher_profiles tp ON tp.staff_code = 'DEMO-DOC-001'
-WHERE g.grade_level = 'Sexto' AND g.group_name IN ('A', 'B')
+WHERE g.grade_level IN ('Sexto', 'Séptimo', 'Octavo', 'Noveno', 'Décimo', 'Undécimo')
+  AND g.group_name IN ('A', 'B')
   AND NOT EXISTS (
     SELECT 1 FROM class_teachers existing
     WHERE existing.class_id = c.id AND existing.teacher_id = tp.user_id

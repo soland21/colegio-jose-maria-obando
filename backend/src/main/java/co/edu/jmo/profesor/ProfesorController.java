@@ -70,7 +70,8 @@ public class ProfesorController {
     }
 
     @GetMapping("/clases")
-    public List<Clase> clases(Authentication auth, @RequestParam(required=false) String grado) {
+    public List<Clase> clases(Authentication auth, @RequestParam(required=false) String grado,
+                              @RequestParam(required=false) String grupo) {
         long teacher = teacherId(auth);
         return jdbc.query("""
             SELECT c.id,g.grade_level,g.group_name,g.display_name,s.name,p.name,
@@ -81,8 +82,10 @@ public class ProfesorController {
             JOIN class_groups g ON g.id=c.class_group_id JOIN subjects s ON s.id=c.subject_id
             JOIN academic_periods p ON p.id=c.academic_period_id JOIN academic_years y ON y.id=p.academic_year_id
             WHERE ct.teacher_id=? AND c.is_active=TRUE AND g.is_active=TRUE AND y.is_active=TRUE
-              AND (? IS NULL OR LOWER(g.grade_level)=LOWER(?)) ORDER BY g.grade_level,g.group_name,s.name
-            """, (rs,n)->new Clase(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getString(5),rs.getString(6),rs.getLong(7),rs.getLong(8),nullableDouble(rs,9)), teacher, grado, grado);
+              AND (? IS NULL OR LOWER(g.grade_level)=LOWER(?))
+              AND (? IS NULL OR UPPER(g.group_name)=UPPER(?))
+            ORDER BY g.grade_level,g.group_name,s.name
+            """, (rs,n)->new Clase(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getString(5),rs.getString(6),rs.getLong(7),rs.getLong(8),nullableDouble(rs,9)), teacher, grado, grado, grupo, grupo);
     }
 
     @GetMapping("/dashboard")
@@ -95,7 +98,8 @@ public class ProfesorController {
     }
 
     @GetMapping("/estudiantes")
-    public List<Estudiante> estudiantes(Authentication auth,@RequestParam String grado) {
+    public List<Estudiante> estudiantes(Authentication auth,@RequestParam String grado,
+                                        @RequestParam(required=false) String grupo) {
         long teacher=teacherId(auth);
         return jdbc.query("""
             SELECT DISTINCT u.id,u.first_name,u.last_name,u.login,g.grade_level,g.display_name
@@ -104,8 +108,9 @@ public class ProfesorController {
             JOIN academic_years y ON y.id=g.academic_year_id
             JOIN classes c ON c.class_group_id=g.id JOIN class_teachers ct ON ct.class_id=c.id
             WHERE ct.teacher_id=? AND e.status='active' AND g.is_active=TRUE AND y.is_active=TRUE
-              AND LOWER(g.grade_level)=LOWER(?) ORDER BY u.last_name,u.first_name
-            """,(rs,n)->new Estudiante(rs.getLong(1),rs.getString(2)+" "+rs.getString(3),rs.getString(4),rs.getString(5),rs.getString(6)),teacher,grado);
+              AND LOWER(g.grade_level)=LOWER(?) AND (? IS NULL OR UPPER(g.group_name)=UPPER(?))
+            ORDER BY u.last_name,u.first_name
+            """,(rs,n)->new Estudiante(rs.getLong(1),rs.getString(2)+" "+rs.getString(3),rs.getString(4),rs.getString(5),rs.getString(6)),teacher,grado,grupo,grupo);
     }
 
     @GetMapping("/tareas")
