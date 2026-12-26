@@ -28,4 +28,10 @@ input { width: 100%; border: none; outline: none; font-size: 14px; background: t
 button { width: 100%; padding: 14px; margin-top: 12px; background: #18804b; color: white; border: none; border-radius: 25px; font-weight: bold; }
 .back-link { display: inline-block; margin-top: 25px; color: #18804b; text-decoration: none; font-size: 13px; }
 .back-link:hover { text-decoration: underline; }
+.error { display: block; margin-top: 6px; color: #b42318; font-size: 13px; }
+.success-message { margin-top: 16px; color: #105c37; line-height: 1.5; }
+.success-message h2 { font-size: 20px; margin: 0 0 10px; }
+.success-message p { margin: 0; }
+.form-message { margin-top: 16px; color: #b42318; line-height: 1.5; }
+button:disabled { opacity: .65; cursor: wait; }
 @media (max-width: 480px) { .recovery-card { padding: 28px 22px; } }

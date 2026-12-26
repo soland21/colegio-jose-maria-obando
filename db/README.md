@@ -40,3 +40,5 @@ Para crear cuentas adicionales de prueba, ejecuta `db/setup-additional-test-acco
 - La creación de usuarios, la asignación de grupos y la recuperación de contraseñas siguen pendientes de definición institucional.
 
 Para una base existente creada antes de añadir el flujo de revisión del profesor, ejecutar una sola vez `db/migrations/V002__teacher_submission_review.sql`. Las bases nuevas pueden crearse directamente desde `schema.sql`.
+
+Para una base existente, ejecutar una sola vez `db/migrations/V004__password_reset_tokens.sql` para crear la tabla de tokens de recuperación. Las bases nuevas incluyen la tabla en `schema.sql`. Esta tabla solo aporta almacenamiento; todavía falta implementar el flujo backend/frontend para emitir, validar, caducar y consumir tokens.

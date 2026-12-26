@@ -19,6 +19,11 @@ import { authGuard, roleGuard } from './core/auth/auth.guards';
 export const routes: Routes = [
 
   {
+    path: 'reset-password',
+    redirectTo: 'nueva-contrasena'
+  },
+
+  {
     path: 'nueva-contrasena',
     component: NuevaContrasena
   },

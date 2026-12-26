@@ -12,6 +12,12 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## Entorno local
+
+El frontend usa `http://localhost:8081` para la API. Requiere Node.js compatible con Angular 22, Java 17 o superior y MySQL 8. Inicia el backend desde `backend` con `./run-local.ps1`; configura las credenciales de MySQL y una clave JWT privada en `backend/.env.local` (usa `.env.local.example` como referencia). Luego inicia Angular en la raíz con `npm start` y abre `http://localhost:4200`.
+
+La base debe existir antes de iniciar el backend. Para una instalación nueva, revisa `db/README.md` y crea el esquema con `db/schema.sql`; no ejecutes el esquema ni los datos de demostración sobre una base existente sin confirmar su estado.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:

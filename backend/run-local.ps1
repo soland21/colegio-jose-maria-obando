@@ -66,5 +66,37 @@ if (Get-Command mvn -ErrorAction SilentlyContinue) {
     if (-not $javaPath) {
         throw 'No se encontró Java 17+. Instala Java o agrégalo al PATH.'
     }
-    & $javaPath -jar $backendJar
+    $classesDirectory = Join-Path $PSScriptRoot 'target\classes'
+    $mainClass = Join-Path $classesDirectory 'co\edu\jmo\ColegioBackendApplication.class'
+    if (-not (Test-Path -LiteralPath $mainClass)) {
+        throw 'No se encontraron las clases actuales del backend en target\classes. Compila el proyecto con Maven.'
+    }
+
+    # El artefacto local es un JAR Spring Boot; extraer sus dependencias permite
+    # ejecutar las clases compiladas actuales aunque Maven no esté instalado.
+    $runtimeLibDirectory = Join-Path $PSScriptRoot 'target\runtime-libs'
+    $runtimeJars = @(Get-ChildItem -LiteralPath $runtimeLibDirectory -Filter '*.jar' -File -ErrorAction SilentlyContinue)
+    if ($runtimeJars.Count -eq 0) {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        New-Item -ItemType Directory -Path $runtimeLibDirectory -Force | Out-Null
+        $archive = [System.IO.Compression.ZipFile]::OpenRead($backendJar)
+        try {
+            foreach ($entry in $archive.Entries) {
+                if ($entry.FullName.StartsWith('BOOT-INF/lib/') -and $entry.FullName.EndsWith('.jar')) {
+                    $destination = Join-Path $runtimeLibDirectory ([System.IO.Path]::GetFileName($entry.FullName))
+                    $sourceStream = $entry.Open()
+                    try {
+                        $destinationStream = [System.IO.File]::Create($destination)
+                        try { $sourceStream.CopyTo($destinationStream) }
+                        finally { $destinationStream.Dispose() }
+                    }
+                    finally { $sourceStream.Dispose() }
+                }
+            }
+        }
+        finally { $archive.Dispose() }
+    }
+
+    $classpath = "$classesDirectory;$runtimeLibDirectory\*"
+    & $javaPath -cp $classpath 'co.edu.jmo.ColegioBackendApplication'
 }

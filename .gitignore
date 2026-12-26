@@ -35,6 +35,9 @@ yarn-error.log
 /connect.lock
 /coverage
 /backend/.env.local
+/backend/target/runtime-libs/
+/backend/local-backend.*.log
+/local-frontend.*.log
 /libpeerconnection.log
 testem.log
 /typings
